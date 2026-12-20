@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Seite nicht gefunden · Ambivalenton</title>
+  <script>
+    // Alte Adressen der früheren Repositories auf ihre neuen Orte umlenken.
+    (function () {
+      var p = location.pathname, h = location.hash;
+      var moves = [['/openv-release/', '/open-v/'], ['/openv-privacy/', '/open-v/privacy/']];
+      for (var i = 0; i < moves.length; i++) {
+        if (p.indexOf(moves[i][0]) === 0) {
+          var rest = moves[i][1] === '/open-v/' ? p.slice(moves[i][0].length) : '';
+          location.replace(moves[i][1] + rest + location.search + h);
+          return;
+        }
+      }
+    })();
+  </script>
+</head>
+<body>
+  <p>Diese Seite gibt es nicht. <a href="/allgorithmus/">Zur Übersicht</a></p>
+</body>
+</html>
