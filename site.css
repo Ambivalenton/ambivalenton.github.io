@@ -715,7 +715,10 @@ section { position: relative; }
   --size: clamp(46px, 5vw, 66px);
   position: absolute; left: 0; top: 0; z-index: 2; width: var(--size); aspect-ratio: 1; margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
   will-change: transform; animation: scene-fade 1.6s 1.4s ease both;
+  pointer-events: auto; cursor: pointer; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
 }
+.scene-body img { transition: transform .4s var(--glide), box-shadow .4s ease; }
+.scene-body:hover img, .scene-body:active img { transform: scale(1.08); box-shadow: 0 0 0 1px rgba(255, 255, 255, .2), 0 20px 40px -14px rgba(0, 0, 0, .9), 0 0 60px rgba(108, 200, 255, .55); }
 .scene-body img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border-radius: 28%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 20px 40px -14px rgba(0, 0, 0, .9), 0 0 46px rgba(63, 211, 220, .32); }
 .scene-body small { position: absolute; left: 50%; top: calc(100% + 11px); translate: -50% 0; font: 500 .7rem/1 var(--mono); font-stretch: 87.5%; color: var(--haze); white-space: nowrap; }
 .scene-body small em { font-style: normal; opacity: .62; margin-left: .3em; }

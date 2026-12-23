@@ -742,9 +742,12 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
         const size = body.el.offsetWidth;
         for (const moon of body.moons) {
           const a = (moon.phase + t / 1000 * moon.speed) * Math.PI * 2;
-          const front = Math.sin(a) > 0;
-          moon.el.style.transform = `translate(${(Math.cos(a) * size * moon.ring).toFixed(1)}px, ${(Math.sin(a) * size * moon.ring * 0.36).toFixed(1)}px) scale(${front ? 1 : 0.8})`;
-          moon.el.style.zIndex = front ? 2 : 0;
+          const near = Math.sin(a); // -1 hinter dem Symbol, 1 davor
+          // Größe und Helligkeit folgen stufenlos der Entfernung. Die Ebene wechselt nur dort, wo der Mond
+          // seitlich neben dem Symbol steht, deshalb sieht man den Wechsel nicht.
+          moon.el.style.transform = `translate(${(Math.cos(a) * size * moon.ring).toFixed(1)}px, ${(near * size * moon.ring * 0.36).toFixed(1)}px) scale(${(0.86 + 0.24 * near).toFixed(3)})`;
+          moon.el.style.opacity = (0.72 + 0.28 * near).toFixed(2);
+          moon.el.style.zIndex = near > 0 ? 2 : 0;
         }
       }
     };
