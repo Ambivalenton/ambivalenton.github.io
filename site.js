@@ -1,5 +1,22 @@
 // Ambivalenton – Bewegung für die Website.
 // Bewegt werden nur transform und opacity. Bei „Bewegung reduzieren“ bleibt alles still und sichtbar.
+
+// Releases von GitHub, je Adresse nur einmal pro Seitenaufruf abgefragt. Ohne Antwort bleibt alles beim
+// eingebauten Stand, die Seite funktioniert auch ohne Netz zu GitHub.
+const githubRelease = (() => {
+  const asked = new Map();
+  return (path) => {
+    if (!asked.has(path)) {
+      asked.set(path, fetch(`https://api.github.com/repos/Ambivalenton/${path}`, { headers: { Accept: 'application/vnd.github+json' } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))));
+    }
+    return asked.get(path);
+  };
+})();
+// Versionsnummer einer App: das letzte reguläre Release, sonst (Öpen-V) die Vorschau.
+const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
+  .catch(() => githubRelease(`${repo}/releases/tags/vorschau`))
+  .then((release) => ((release.tag_name + ' ' + (release.name || '')).match(/\d+(?:\.\d+)+/) || [])[0] || Promise.reject(new Error('ohne Version')));
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -672,27 +689,63 @@
   });
 
   // ---------- Bühne der Übersicht ----------
-  // Beide App-Symbole kreisen auf einer geneigten Ellipse um die Galaxie. Vorn liegen sie über der Scheibe,
-  // hinten verschwinden sie halb dahinter. Mit der Maus neigt sich die ganze Szene ein wenig.
+  // Beide App-Symbole kreisen auf eigenen, leicht gedrehten Ellipsen um die Sonne. Vorn liegen sie über der Sonne,
+  // hinten dahinter. Jede App hat so viele Monde, wie die zweite Stelle ihrer Versionsnummer sagt (1.2.0.3 → 2).
+  // Mit der Maus neigt sich die ganze Szene ein wenig.
+  const moonColors = ['#ffa6c9', '#9a8bff', '#6cc8ff', '#ffc95a', '#8fdc7a', '#ff8a70', '#3fd3dc', '#f3eee5', '#c9a7ff'];
   document.querySelectorAll('.home-scene').forEach((scene) => {
     const tilt = scene.querySelector('.scene-tilt');
-    const orbit = scene.querySelector('.scene-orbit');
-    const bodies = [...scene.querySelectorAll('.scene-body')].map((el) => ({ el, phase: Number(el.dataset.phase) || 0 }));
-    const period = 60000;
+    const bodies = [...scene.querySelectorAll('.scene-body')].map((el) => ({
+      el,
+      orbit: scene.querySelector('#' + el.dataset.orbit),
+      phase: Number(el.dataset.phase) || 0,
+      period: (Number(el.dataset.period) || 60) * 1000,
+      moons: []
+    }));
+    const setMoons = (body, version) => {
+      const count = Math.min(12, Math.max(0, Number(String(version).split('.')[1]) || 0));
+      const box = body.el.querySelector('.moons');
+      box.textContent = '';
+      body.moons = Array.from({ length: count }, (_, i) => {
+        const moon = document.createElement('span');
+        moon.className = 'moon';
+        moon.style.setProperty('--c', moonColors[i % moonColors.length]);
+        box.append(moon);
+        // Innere Monde laufen schneller, wie bei Kepler.
+        return { el: moon, ring: 0.98 + (i % 3) * 0.24, speed: 1 / (6 + (i % 3) * 3), phase: i / Math.max(1, count) };
+      });
+      body.el.querySelector('em').textContent = version;
+    };
+    for (const body of bodies) {
+      setMoons(body, body.el.dataset.appVersion);
+      appVersion(body.el.dataset.release).then((version) => { setMoons(body, version); place(performance.now()); }).catch(() => {});
+    }
     let visible = false;
     let raf = 0;
     let start = performance.now();
     let offset = 0;
     const place = (now) => {
-      const w = orbit.offsetWidth, h = orbit.offsetHeight;
-      const cx = orbit.offsetLeft + w / 2, cy = orbit.offsetTop;
+      const t = now - start + offset;
       for (const body of bodies) {
-        const angle = (body.phase + (now - start + offset) / period) * Math.PI * 2;
+        const w = body.orbit.offsetWidth, h = body.orbit.offsetHeight;
+        const cx = body.orbit.offsetLeft, cy = body.orbit.offsetTop; // Mitte, weil die Bahn um -50 % verschoben ist
+        const turn = (Number(body.orbit.dataset.turn) || 0) * Math.PI / 180;
+        const angle = (body.phase + t / body.period) * Math.PI * 2;
+        const ex = Math.cos(angle) * w / 2, ey = Math.sin(angle) * h / 2;
+        const x = cx + ex * Math.cos(turn) - ey * Math.sin(turn);
+        const y = cy + ex * Math.sin(turn) + ey * Math.cos(turn);
         const depth = Math.sin(angle); // -1 hinten, 1 vorn
         const scale = 0.68 + 0.32 * (depth + 1) / 2;
-        body.el.style.transform = `translate(${(cx + Math.cos(angle) * w / 2).toFixed(1)}px, ${(cy + depth * h / 2).toFixed(1)}px) scale(${scale.toFixed(3)})`;
+        body.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(3)})`;
         body.el.style.zIndex = depth > 0 ? 2 : 0;
         body.el.style.opacity = (0.55 + 0.45 * (depth + 1) / 2).toFixed(2);
+        const size = body.el.offsetWidth;
+        for (const moon of body.moons) {
+          const a = (moon.phase + t / 1000 * moon.speed) * Math.PI * 2;
+          const front = Math.sin(a) > 0;
+          moon.el.style.transform = `translate(${(Math.cos(a) * size * moon.ring).toFixed(1)}px, ${(Math.sin(a) * size * moon.ring * 0.36).toFixed(1)}px) scale(${front ? 1 : 0.8})`;
+          moon.el.style.zIndex = front ? 2 : 0;
+        }
       }
     };
     const loop = (now) => { place(now); raf = requestAnimationFrame(loop); };
@@ -724,6 +777,26 @@
     place(performance.now());
   });
 
+  // ---------- Graue Galaxie ----------
+  // Kleine Geschichtsbilder bewegen sich nur, solange sie zu sehen sind.
+  document.querySelectorAll('[data-play]').forEach((group) => {
+    new IntersectionObserver((entries) => {
+      group.classList.toggle('playing', entries.some((entry) => entry.isIntersecting));
+    }, { rootMargin: '80px 0px' }).observe(group);
+  });
+  // Hintergrundplaneten: Erreicht ein grauer Planet die Bildmitte, bekommt er seine Farbe und behält sie.
+  const greyPlanets = document.querySelectorAll('.greyworld .gp');
+  if (greyPlanets.length) {
+    const painter = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('lit');
+        painter.unobserve(entry.target);
+      }
+    }, { rootMargin: '0px 0px -42% 0px' });
+    greyPlanets.forEach((planet) => painter.observe(planet));
+  }
+
   // ---------- Vergrößerte Screenshots ----------
   const viewer = document.querySelector('dialog.viewer');
   if (viewer && typeof viewer.showModal === 'function') {
@@ -751,8 +824,7 @@
 (() => {
   const keys = document.querySelectorAll('[data-apk]');
   if (!keys.length) return;
-  fetch('https://api.github.com/repos/Ambivalenton/allgorithmus/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
-    .then((r) => (r.ok ? r.json() : Promise.reject()))
+  githubRelease('allgorithmus/releases/latest')
     .then((release) => {
       const apk = release.assets.find((a) => /^Allgorithmus.*\.apk$/.test(a.name));
       const sum = release.assets.find((a) => /^Allgorithmus.*\.apk\.sha256$/.test(a.name));

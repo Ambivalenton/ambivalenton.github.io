@@ -15,8 +15,8 @@
   <link rel="apple-touch-icon" href="/assets/ambivalenton-touch.png?v=2">
   <link rel="preload" href="/assets/fonts/fraunces-soft.woff2" as="font" type="font/woff2" crossorigin>
   <script>document.documentElement.classList.add('js')</script>
-  <link rel="stylesheet" href="/site.css?v=b22b01268d">
-  <script src="/site.js?v=5a83eaf4ac" defer></script>
+  <link rel="stylesheet" href="/site.css?v=c594682f79">
+  <script src="/site.js?v=f03938fbcc" defer></script>
 </head>
 <body data-page="home">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -68,10 +68,17 @@
       </div>
       <div class="home-scene" aria-hidden="true" data-depth="-80">
         <div class="scene-tilt">
-          <span class="scene-orbit"></span>
-          <div class="scene-disk"><span class="scene-galaxy"></span><span class="scene-glow"></span></div>
-          <span class="scene-body" data-phase="0.1"><img src="/allgorithmus/assets/allgorithmus.png" width="66" height="66" alt=""><small>Allgorithmus</small></span>
-          <span class="scene-body" data-phase="0.6"><img src="/open-v/assets/icon.png" width="66" height="66" alt=""><small>Öpen‑V</small></span>
+          <span class="scene-orbit" id="bahn-innen" data-turn="-8" style="--ow:58%;--ot:-8deg"></span>
+          <span class="scene-orbit" id="bahn-aussen" data-turn="5" style="--ow:97%;--ot:5deg"></span>
+          <div class="scene-sun"><span class="sun-corona"></span><span class="sun-rays"></span><span class="sun-core"></span></div>
+          <span class="scene-body" data-orbit="bahn-innen" data-phase="0.12" data-period="46" data-release="allgorithmus" data-app-version="1.2.0.2">
+            <img src="/allgorithmus/assets/allgorithmus.png" width="66" height="66" alt=""><span class="moons"></span>
+            <small>Allgorithmus <em>1.2.0.2</em></small>
+          </span>
+          <span class="scene-body" data-orbit="bahn-aussen" data-phase="0.64" data-period="78" data-release="open-v" data-app-version="1.2.6.2">
+            <img src="/open-v/assets/icon.png" width="66" height="66" alt=""><span class="moons"></span>
+            <small>Öpen‑V <em>1.2.6.2</em></small>
+          </span>
         </div>
       </div>
     </section>

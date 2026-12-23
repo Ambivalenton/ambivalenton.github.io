@@ -669,34 +669,62 @@ section { position: relative; }
 .home-hero h1 { font-size: clamp(2.6rem, 5.4vw, 5.6rem); line-height: .92; }
 .home-hero h1 .later { display: block; margin-top: .3em; padding-left: clamp(0em, 6vw, 2.4em); font-size: .56em; font-weight: 380; color: var(--haze); line-height: 1; }
 .home-hero .lede { margin-top: 30px; }
-/* Bühne der Übersicht: eine Galaxie, um die beide Apps auf einer geneigten Bahn kreisen */
+/* Bühne der Übersicht: eine Sonne, um die beide Apps auf eigenen Bahnen kreisen, jede mit ihren Monden */
 .home-scene {
   grid-column: 6 / span 7; grid-row: 1; justify-self: end; position: relative; z-index: 1;
   width: min(720px, 52vw); margin-right: calc(-1 * var(--gutter)); aspect-ratio: 1 / .78; pointer-events: none; perspective: 1400px;
 }
 .scene-tilt { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.4s var(--glide); }
-.scene-disk { position: absolute; z-index: 1; left: 13%; width: 74%; top: 50%; aspect-ratio: 1; translate: 0 -50%; scale: 1 .6; }
-.scene-galaxy { position: absolute; inset: 0; --turn: -1; background: url("assets/galaxy/hero.webp") center / contain no-repeat; animation: galaxy-spin 280s linear infinite, scene-in 2.4s var(--glide) both; }
-.scene-glow {
-  position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 228, 176, .55), rgba(255, 200, 120, .12) 60%, transparent);
-  animation: core-glow 9s ease-in-out infinite alternate;
-}
-@keyframes scene-in { from { opacity: 0; scale: .7; } }
 @media (min-width: 1400px) { .home-scene { width: min(780px, calc(50vw - 230px)); margin-right: calc((1240px - 100vw) / 2 + 24px); } }
+.scene-sun { position: absolute; z-index: 1; left: 50%; top: 50%; width: 16%; aspect-ratio: 1; translate: -50% -50%; animation: scene-in 2.4s var(--glide) both; }
+.scene-sun > span { position: absolute; border-radius: 50%; }
+.sun-corona {
+  inset: -70%;
+  background: radial-gradient(closest-side, rgba(255, 214, 140, .5), rgba(255, 170, 90, .16) 52%, rgba(255, 140, 70, .05) 72%, transparent);
+  animation: corona 8s ease-in-out infinite alternate;
+}
+.sun-rays {
+  inset: -34%;
+  background: repeating-conic-gradient(rgba(255, 224, 160, .28) 0deg 1.6deg, transparent 1.6deg 11deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 58%, #000 66%, transparent); mask: radial-gradient(closest-side, transparent 58%, #000 66%, transparent);
+  animation: sun-spin 150s linear infinite;
+}
+.sun-core {
+  inset: 0; overflow: hidden;
+  background: radial-gradient(circle at 40% 36%, #fffbf2 0%, #ffeab0 20%, #ffc65e 46%, #ff9a40 74%, #e8662f 100%);
+  box-shadow: 0 0 34px 8px rgba(255, 190, 100, .5), 0 0 110px 34px rgba(255, 150, 70, .2), inset -8px -10px 22px rgba(190, 70, 20, .45);
+  animation: sun-breathe 6s ease-in-out infinite alternate;
+}
+.sun-core::after {
+  content: ""; position: absolute; inset: -20%; opacity: .55;
+  background: radial-gradient(circle at 30% 62%, rgba(255, 250, 230, .3) 0 4%, transparent 7%), radial-gradient(circle at 64% 32%, rgba(255, 150, 70, .25) 0 3%, transparent 6%),
+    radial-gradient(circle at 56% 72%, rgba(255, 245, 210, .22) 0 3%, transparent 6%), radial-gradient(circle at 26% 30%, rgba(255, 170, 90, .2) 0 3%, transparent 6%);
+  animation: sun-spin 90s linear infinite;
+}
+@keyframes sun-spin { to { transform: rotate(360deg); } }
+@keyframes corona { from { opacity: .7; transform: scale(.92); } to { opacity: 1; transform: scale(1.08); } }
+@keyframes sun-breathe { from { transform: scale(1); } to { transform: scale(1.035); } }
+@keyframes scene-in { from { opacity: 0; scale: .7; } }
 .scene-orbit {
-  position: absolute; z-index: 0; left: 3%; width: 94%; top: 50%; aspect-ratio: 1 / .36; translate: 0 -50%;
-  border-radius: 50%; border: 1px solid rgba(243, 238, 229, .13);
+  position: absolute; z-index: 0; left: 50%; top: 50%; width: var(--ow); aspect-ratio: 1 / .36;
+  transform: translate(-50%, -50%) rotate(var(--ot)); border-radius: 50%; border: 1px solid rgba(243, 238, 229, .13);
   animation: scene-fade 2s 1s ease both;
 }
 @keyframes scene-fade { from { opacity: 0; } }
 .scene-body {
-  position: absolute; left: 0; top: 0; z-index: 2; width: clamp(46px, 5vw, 66px); aspect-ratio: 1;
-  margin: calc(clamp(46px, 5vw, 66px) / -2) 0 0 calc(clamp(46px, 5vw, 66px) / -2);
+  --size: clamp(46px, 5vw, 66px);
+  position: absolute; left: 0; top: 0; z-index: 2; width: var(--size); aspect-ratio: 1; margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
   will-change: transform; animation: scene-fade 1.6s 1.4s ease both;
 }
-.scene-body img { display: block; width: 100%; height: 100%; border-radius: 28%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 20px 40px -14px rgba(0, 0, 0, .9), 0 0 46px rgba(63, 211, 220, .32); }
-.scene-body small { position: absolute; left: 50%; top: calc(100% + 9px); translate: -50% 0; font: 500 .7rem/1 var(--mono); font-stretch: 87.5%; color: var(--haze); white-space: nowrap; }
+.scene-body img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border-radius: 28%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 20px 40px -14px rgba(0, 0, 0, .9), 0 0 46px rgba(63, 211, 220, .32); }
+.scene-body small { position: absolute; left: 50%; top: calc(100% + 11px); translate: -50% 0; font: 500 .7rem/1 var(--mono); font-stretch: 87.5%; color: var(--haze); white-space: nowrap; }
+.scene-body small em { font-style: normal; opacity: .62; margin-left: .3em; }
+.moons { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.moon {
+  position: absolute; left: 0; top: 0; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; z-index: 2;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--c) 55%, color-mix(in srgb, var(--c) 55%, #000));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 60%, transparent); will-change: transform;
+}
 .train {
   position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px;
   border-radius: 50%; background: var(--honey);
@@ -1028,6 +1056,89 @@ dialog.viewer[open] { animation: pop .45s var(--spring); }
 }
 
 /* ---------- Bewegung reduzieren ---------- */
+
+/* ---------- Allgorithmus: die graue Galaxie ---------- */
+/* Vier kleine Bilder erzählen die Geschichte. Jedes Bild steht ohne Bewegung in seinem Kernmoment;
+   die Animationen laufen nur, solange der Abschnitt zu sehen ist (.playing). */
+.story-beats { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 3vw, 44px); }
+.beat-art { display: block; width: 100%; max-width: 220px; height: auto; margin-bottom: 14px; overflow: visible; }
+.beat p { margin: 0; color: #d6d1c8; font-size: .98rem; line-height: 1.55; hyphens: manual; }
+.beat p b { color: var(--moon); font-weight: 600; }
+.story-end { margin-top: clamp(30px, 4vw, 52px); }
+.beat-art * { transform-box: fill-box; transform-origin: center; }
+.beat-art .grey circle { fill: #8d9099; }
+.beat-art .zz { font: 600 11px/1 var(--mono); fill: #b9bcc4; opacity: 0; }
+.beat-art .bubble text { font: 600 10.5px/1 var(--text); fill: #2a2150; }
+.beat-art .drop, .beat-art .fall, .beat-art .splash, .beat-art .eyes-shut, .beat-art .twinkle.late { opacity: 0; }
+.beat-art .bubble { transform-origin: 20% 100%; }
+.story-beats:not(.playing) * { animation-play-state: paused !important; }
+.beat-heart { animation: heartbeat 2.4s ease-in-out infinite; }
+.beat-art .halo { animation: halo 2.4s ease-in-out infinite; }
+.beat-art .drop { animation: drop 2.8s var(--d) ease-out infinite; }
+.beat-art .greying { animation: greying 7s ease-in-out infinite; }
+.beat-art .grey { animation: grey-in 7s ease-in-out infinite; }
+.beat-art .zz { animation: zz 3.6s var(--d) ease-out infinite; }
+.hero-bob { animation: bob 3.2s ease-in-out infinite alternate; }
+.beat-art .bubble { animation: bubble 4.8s cubic-bezier(.3, 1.6, .5, 1) infinite; }
+.beat-art .twinkle { animation: twinkle 2.2s var(--d) ease-in-out infinite; }
+.beat-art .fall { animation: fall 5s ease-in infinite; }
+.beat-art .splash { animation: splash 5s ease-out infinite; }
+.beat-art .refill { animation: refill 5s ease-in-out infinite; }
+.beat-art .eyes-shut { animation: shut 5s steps(1) infinite; }
+.beat-art .eyes-open { animation: open 5s ease-out infinite; }
+.beat-art .twinkle.late { animation: late-twinkle 5s var(--d) ease-out infinite; }
+@keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.14); } 24% { transform: scale(.98); } 32% { transform: scale(1.08); } }
+@keyframes halo { 0%, 100% { opacity: .1; transform: scale(.9); } 14% { opacity: .26; transform: scale(1.12); } }
+@keyframes drop { 0% { opacity: 0; transform: translate(0, 0) scale(.4); } 14% { opacity: 1; } 78% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2.2); } }
+@keyframes greying { 0%, 22% { opacity: 1; } 55%, 88% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes grey-in { 0%, 22% { opacity: 0; } 55%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes zz { 0% { opacity: 0; transform: translate(0, 4px) scale(.7); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(8px, -14px) scale(1.15); } }
+@keyframes bob { from { transform: translateY(2px) rotate(-3deg); } to { transform: translateY(-4px) rotate(3deg); } }
+@keyframes bubble { 0%, 8% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; transform: scale(1); } 84% { opacity: 1; transform: scale(1); } 96%, 100% { opacity: 0; transform: scale(.9); } }
+@keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+@keyframes fall { 0% { opacity: 0; transform: translateY(-6px); } 8% { opacity: 1; } 38% { opacity: 1; transform: translateY(36px); } 40%, 100% { opacity: 0; transform: translateY(36px); } }
+@keyframes splash { 0%, 38% { opacity: 0; transform: scale(.8); } 40% { opacity: .9; } 68%, 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes refill { 0%, 39% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.04); } 70%, 92% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes shut { 0% { opacity: 1; } 42% { opacity: 0; } 98% { opacity: 1; } }
+@keyframes open { 0%, 41% { opacity: 0; transform: scaleY(.2); } 52%, 92% { opacity: 1; transform: scaleY(1); } 100% { opacity: 0; } }
+@keyframes late-twinkle { 0%, 48% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.2) rotate(45deg); } 80%, 100% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+@media (max-width: 900px) { .story-beats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .story-beats { grid-template-columns: 1fr; gap: 22px; }
+  .beat { display: grid; grid-template-columns: 118px 1fr; gap: 14px; align-items: center; }
+  .beat-art { margin: 0; }
+}
+
+/* Graue Planeten hinter dem Inhalt. Erreicht einer beim Scrollen die Bildmitte, läuft flüssige Farbe
+   von unten in ihn hinein. Gewonnene Farbe bleibt, auch beim Zurückscrollen. */
+main.painted { position: relative; isolation: isolate; }
+.greyworld { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.gp {
+  position: absolute; left: var(--x); top: var(--y); width: var(--s); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b4b7bf, #6a6d76 55%, #2c2e35); opacity: .32;
+  transition: opacity 2.4s ease; animation: gp-float var(--f) ease-in-out infinite alternate;
+}
+.gp::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .22), transparent 38%, rgba(0, 0, 0, .5) 82%);
+}
+.gp .fill { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.gp .fill::before {
+  content: ""; position: absolute; left: -30%; top: 0; width: 160%; height: 160%; border-radius: 43%;
+  background: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 40%, color-mix(in srgb, var(--c) 55%, #000) 75%);
+  transform: translateY(72%) rotate(0deg); transition: transform 3s cubic-bezier(.25, .7, .2, 1);
+}
+.gp b { position: absolute; inset: -8%; border-radius: 50%; border: 2px solid var(--c); opacity: 0; }
+.gp.ring::after, .gp.band .fill::after { content: ""; position: absolute; pointer-events: none; }
+.gp.ring::after { left: -38%; right: -38%; top: 41%; height: 18%; border-radius: 50%; border: 3px solid rgba(190, 193, 200, .55); transform: rotate(-16deg); transition: border-color 2.4s ease; }
+.gp.band .fill::after { inset: 38% -10% 46%; background: rgba(0, 0, 0, .16); transform: rotate(-10deg); }
+.gp.lit { opacity: .52; }
+.gp.lit .fill::before { transform: translateY(-22%) rotate(210deg); }
+.gp.lit b { animation: gp-splash 1.8s .4s ease-out; }
+.gp.ring.lit::after { border-color: color-mix(in srgb, var(--c) 70%, #fff); }
+@keyframes gp-float { from { transform: translateY(-8px); } to { transform: translateY(10px); } }
+@keyframes gp-splash { from { opacity: .9; transform: scale(.8); } to { opacity: 0; transform: scale(1.7); } }
+@media (max-width: 760px) { .gp { width: calc(var(--s) * .6); opacity: .26; } .gp.lit { opacity: .5; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
