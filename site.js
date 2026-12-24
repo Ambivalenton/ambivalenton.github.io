@@ -84,6 +84,100 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     });
   }
 
+  // ---------- Öpen-V: Texte aus der Übersicht der App (Fakten, Bahnsprüche, Gedanken, Haikus) ----------
+  document.querySelectorAll('[data-facts]').forEach((stage) => {
+    const card = stage.querySelector('.fact-card');
+    const kindEl = card.querySelector('.fact-kind');
+    const countEl = card.querySelector('.fact-count');
+    const quote = card.querySelector('.fact-text');
+    const source = card.querySelector('.fact-source');
+    const controls = stage.querySelector('.fact-controls');
+    const nextBtn = stage.querySelector('.fact-next');
+    const langBtn = stage.querySelector('.fact-lang');
+    const filters = [...stage.querySelectorAll('[data-filter]')];
+    const names = { de: { f: 'Fakt', s: 'Bahnspruch', t: 'Gedanke', h: 'Haiku' }, en: { f: 'Fact', s: 'Rail quip', t: 'Thought', h: 'Haiku' } };
+    let texts = [], order = [], pos = -1, lang = 'de', filter = '', timer = 0, visible = false, held = false, busy = false;
+    const shuffle = (list) => {
+      for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+      return list;
+    };
+    // Wie in der App: Zehnergruppen aus sieben Fakten, zwei Bahnsprüchen und einem Gedanken oder Haiku.
+    const deal = () => {
+      const pick = (kinds) => shuffle(texts.map((t, i) => i).filter((i) => kinds.includes(texts[i][0])));
+      if (filter) { order = pick(filter); return; }
+      const f = pick('f'), s = pick('s'), l = pick('th');
+      order = [];
+      while (f.length || s.length || l.length) {
+        order.push(...shuffle([...f.splice(0, 7), ...s.splice(0, 2), ...l.splice(0, 1)]));
+      }
+    };
+    const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+    const paint = () => {
+      const [kind, de, en, url] = texts[order[pos]];
+      card.dataset.kind = kind;
+      kindEl.textContent = names[lang][kind];
+      quote.lang = lang;
+      quote.firstElementChild.textContent = lang === 'de' ? de : en;
+      const site = host(url);
+      source.hidden = !site;
+      if (site) { source.href = url; source.textContent = (lang === 'de' ? 'Quelle: ' : 'Source: ') + site; }
+      countEl.hidden = false;
+      countEl.textContent = `${number(pos + 1)} / ${number(order.length)}`;
+    };
+    const show = (step = 1) => {
+      if (!texts.length || busy) return;
+      pos = (pos + step + order.length) % order.length;
+      if (pos === 0 && step > 0 && order.length) deal();
+      if (still()) { paint(); return; }
+      busy = true;
+      card.classList.add('leaving');
+      setTimeout(() => {
+        paint();
+        card.classList.remove('leaving');
+        card.classList.add('entering');
+        requestAnimationFrame(() => requestAnimationFrame(() => { card.classList.remove('entering'); busy = false; }));
+      }, 320);
+    };
+    const tick = () => {
+      clearTimeout(timer);
+      if (visible && !held && !still() && !document.hidden) timer = setTimeout(() => { show(1); tick(); }, 11000);
+    };
+    nextBtn.addEventListener('click', () => { show(1); tick(); });
+    langBtn.addEventListener('click', () => {
+      lang = lang === 'de' ? 'en' : 'de';
+      langBtn.setAttribute('aria-pressed', String(lang === 'en'));
+      langBtn.textContent = lang === 'en' ? 'Deutsch' : 'English';
+      langBtn.lang = lang === 'en' ? 'de' : 'en';
+      nextBtn.firstChild.textContent = lang === 'en' ? 'Next one ' : 'Nächster Text ';
+      paint(); tick();
+    });
+    filters.forEach((btn) => btn.addEventListener('click', () => {
+      filter = btn.dataset.filter;
+      filters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      deal(); pos = -1; show(1); tick();
+    }));
+    stage.addEventListener('pointerenter', () => { held = true; tick(); });
+    stage.addEventListener('pointerleave', () => { held = false; tick(); });
+    stage.addEventListener('focusin', () => { held = true; tick(); });
+    stage.addEventListener('focusout', () => { held = false; tick(); });
+    document.addEventListener('visibilitychange', tick);
+    let loaded = false;
+    new IntersectionObserver((entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      if (visible && !loaded) {
+        loaded = true;
+        fetch(stage.dataset.facts).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((data) => {
+          texts = data.texts;
+          deal();
+          controls.hidden = false;
+          // Der Text aus dem HTML bleibt zuerst stehen, danach geht es zufällig weiter.
+          tick();
+        }).catch(() => { loaded = false; });
+      }
+      tick();
+    }, { rootMargin: '300px 0px' }).observe(stage);
+  });
+
   const driftLayers = [...document.querySelectorAll('[data-drift]')].map((el) => ({ el, amount: Number(el.dataset.drift), top: 0, height: 0 }));
   const rocket = document.querySelector('.flight-rocket');
   const trail = document.querySelector('.flight-trail');
