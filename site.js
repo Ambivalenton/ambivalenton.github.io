@@ -178,6 +178,22 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     }, { rootMargin: '300px 0px' }).observe(stage);
   });
 
+  // ---------- Allgorithmus: Schritte des Fachgespräch-Baukastens wechseln das Bild ----------
+  document.querySelectorAll('[data-talk]').forEach((talk) => {
+    const shots = [...talk.querySelectorAll('.talk-stage img')];
+    const steps = [...talk.querySelectorAll('.talk-steps button')];
+    const modes = [...talk.querySelectorAll('.talk-modes button')];
+    const pick = (btn) => {
+      const name = btn.dataset.shot;
+      shots.forEach((img) => img.classList.toggle('on', img.dataset.name === name));
+      const isMode = modes.includes(btn);
+      const third = isMode || btn === steps[2];
+      steps.forEach((s, i) => s.setAttribute('aria-pressed', String(i === 2 ? third : s === btn)));
+      modes.forEach((m) => m.setAttribute('aria-pressed', String(third && (isMode ? m === btn : m.dataset.shot === name))));
+    };
+    [...steps, ...modes].forEach((btn) => btn.addEventListener('click', () => pick(btn)));
+  });
+
   const driftLayers = [...document.querySelectorAll('[data-drift]')].map((el) => ({ el, amount: Number(el.dataset.drift), top: 0, height: 0 }));
   const rocket = document.querySelector('.flight-rocket');
   const trail = document.querySelector('.flight-trail');

@@ -1265,6 +1265,66 @@ dialog.viewer[open] { animation: pop .45s var(--spring); }
   .speech { grid-template-columns: 1fr; }
 }
 
+.look-strip.three { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 900px; }
+.look-intro .lede a { color: var(--moon); text-decoration-color: var(--violet); text-underline-offset: 4px; }
+
+/* Prompt-Generatoren */
+.gen { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(30px, 6vw, 90px); align-items: center; margin-top: clamp(50px, 7vw, 100px); }
+.gen-talk { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+.gen-shot, .talk-stage { justify-self: center; --pw: clamp(230px, 24vw, 320px); }
+.gen h3 { font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.1; margin: 0 0 16px; }
+.gen h3 small { display: block; font: 500 .78rem/1.3 var(--mono); font-stretch: 87.5%; color: var(--haze); letter-spacing: .02em; margin-bottom: 10px; }
+.gen-copy > p { color: #d6d1c8; line-height: 1.6; margin: 0 0 18px; }
+.reason-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 26px; padding: 0; }
+.reason-tags li { font: 500 .82rem/1 var(--text); padding: 9px 13px; border-radius: 99px; border: 1px solid currentColor; }
+.reason-tags .r1 { color: var(--rose); } .reason-tags .r2 { color: var(--amber); } .reason-tags .r3 { color: var(--violet); } .reason-tags .r4 { color: var(--mint); }
+.gen-flow { list-style: none; counter-reset: flow; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.gen-flow li { counter-increment: flow; border-top: 1px solid var(--hair); padding-top: 12px; color: var(--haze); font-size: .92rem; line-height: 1.5; }
+.gen-flow li b { display: block; color: var(--moon); font-weight: 650; margin-bottom: 4px; }
+.gen-flow li b::before { content: counter(flow) " · "; color: var(--honey); font-family: var(--mono); font-stretch: 87.5%; }
+.talk-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.talk-steps button, .talk-modes button {
+  display: grid; width: 100%; text-align: left; font: inherit; color: var(--haze); background: none; border: 0; cursor: pointer;
+  border-radius: 16px; position: relative; transition: background-color .3s, color .3s; -webkit-tap-highlight-color: transparent;
+}
+.talk-steps button { grid-template-columns: 34px 1fr; column-gap: 14px; padding: 14px 16px 14px 12px; }
+.talk-steps i {
+  grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 600 .85rem/1 var(--mono); font-style: normal;
+  border: 1px solid var(--hair); color: var(--moon); transition: background-color .3s, color .3s, border-color .3s;
+}
+.talk-steps b, .talk-modes b { color: var(--moon); font-weight: 650; font-size: 1.04rem; }
+.talk-steps span, .talk-modes span { font-size: .92rem; line-height: 1.5; hyphens: manual; }
+.talk-steps button:hover, .talk-modes button:hover { background: rgba(243, 238, 229, .04); }
+.talk-steps button[aria-pressed="true"] { background: rgba(154, 139, 255, .09); color: #d6d1c8; }
+.talk-steps button[aria-pressed="true"] i { background: var(--violet); border-color: var(--violet); color: var(--ink); }
+.talk-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 0 48px; }
+.talk-modes button { gap: 6px; align-content: start; padding: 14px; border: 1px solid var(--hair); }
+.talk-modes button[aria-pressed="true"] { border-color: var(--pink); background: rgba(255, 166, 201, .07); color: #d6d1c8; }
+.talk-steps button:focus-visible, .talk-modes button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.talk-stage { position: sticky; top: 90px; }
+.talk-stage .phone img { position: absolute; inset: 7px; width: calc(100% - 14px); opacity: 0; transform: translateY(14px) scale(.97); transition: opacity .5s ease, transform .7s var(--glide); }
+.talk-stage .phone img:first-child { position: relative; inset: auto; width: 100%; }
+.talk-stage .phone img.on { opacity: 1; transform: none; }
+.prompt-paper {
+  margin: clamp(50px, 7vw, 100px) auto 0; max-width: 46rem; padding: clamp(24px, 4vw, 44px); border-radius: 6px 6px 22px 22px;
+  background: #f1ebe0; color: #2b2638; box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .9); rotate: -.6deg;
+}
+.prompt-paper figcaption { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; font: 500 .78rem/1.3 var(--mono); font-stretch: 87.5%; color: #6d6478; margin-bottom: 18px; }
+.prompt-paper figcaption b { color: #5b3fd0; }
+.prompt-paper blockquote { margin: 0; }
+.prompt-paper blockquote p { hyphens: manual; margin: 0 0 14px; font: 400 clamp(1rem, 1.6vw, 1.12rem)/1.6 var(--mono); font-stretch: 87.5%; }
+.prompt-paper strong { text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+.prompt-paper .paper-note { margin: 18px 0 0; padding-top: 14px; border-top: 1px dashed rgba(43, 38, 56, .25); font-size: .92rem; line-height: 1.55; color: #4a4358; }
+@media (max-width: 900px) {
+  .look-strip.three { max-width: none; }
+  .gen, .gen-talk { grid-template-columns: 1fr; }
+  .gen-questions .gen-shot { order: 2; }
+  .talk-stage { position: relative; top: 0; --pw: min(72vw, 300px); }
+  .talk-modes { grid-template-columns: 1fr; margin-left: 0; }
+  .gen-flow { grid-template-columns: 1fr; }
+  .prompt-paper { rotate: 0deg; }
+}
+
 /* Graue Planeten hinter dem Inhalt. Erreicht einer beim Scrollen die Bildmitte, läuft flüssige Farbe
    von unten in ihn hinein. Gewonnene Farbe bleibt, auch beim Zurückscrollen. */
 main.painted { position: relative; isolation: isolate; }
