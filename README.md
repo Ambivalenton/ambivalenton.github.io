@@ -10,7 +10,19 @@ Website von Ambivalenton auf GitHub Pages: https://ambivalenton.github.io/
 
 GitHub Pages liefert `/allgorithmus/` und `/open-v/` immer aus den gleichnamigen Repositorys aus. Deshalb liegen die beiden App-Seiten dort, ihre Screenshots daneben (`assets/app/` bzw. `docs/assets/web/`). Gemeinsam genutzt werden von hier `site.css`, `site.js` und `assets/` (Schriften, Galaxien, Logo, Favicons); die App-Seiten verweisen mit absoluten Pfaden darauf. Die Schriften Fraunces, Atkinson Hyperlegible Next und Martian Mono stehen unter der SIL Open Font License 1.1, die Lizenztexte liegen in `assets/fonts/`.
 
-Nach jeder Änderung an `site.css` oder `site.js` die Versionsmarken setzen, auch in den App-Seiten, wenn deren Repositorys daneben ausgecheckt sind:
+## Die ruhige Ansicht
+
+Der Knopf „Minimalismus“ führt von jeder Seite zu ihrer Zeitungsfassung: `zeitung/index.html` hier, `zeitung/index.html` in allgorithmus und `docs/zeitung/index.html` in open-v. Alle drei teilen sich `zeitung.css`, brauchen kein JavaScript und nutzen Schriften aus `assets/fonts/zeitung/` (SIL Open Font License 1.1, Lizenztexte liegen daneben). Impressum und Datenschutz zeigen mit `?zeitung` denselben Text in dieser Gestaltung.
+
+Schlagzeilen füllen die Spalte auf den Punkt genau. Die Maße dafür stehen im HTML und müssen nach jeder Änderung an einer `.z`-Zeile neu bestimmt werden (benötigt Playwright, Pillow und einen lokalen Server mit allen drei Seiten):
+
+```bash
+python3 tools/zeitung_masse.py http://127.0.0.1:8124 zeitung/index.html ../allgorithmus/zeitung/index.html ../open-v/docs/zeitung/index.html
+```
+
+## Versionsmarken
+
+Nach jeder Änderung an `site.css`, `site.js`, `sonnen.js` oder `zeitung.css` die Versionsmarken setzen, auch in den App-Seiten, wenn deren Repositorys daneben ausgecheckt sind:
 
 ```bash
 python3 tools/stempel.py ../allgorithmus ../open-v/docs

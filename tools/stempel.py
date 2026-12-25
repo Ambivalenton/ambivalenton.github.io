@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Versioniert /site.css und /site.js in allen HTML-Seiten.
+"""Versioniert die gemeinsamen Dateien (site.css, site.js, sonnen.js, zeitung.css) in allen HTML-Seiten.
 
 GitHub Pages erlaubt Browsern, Dateien zehn Minuten zwischenzuspeichern. Ohne Version
 kann eine neue Seite mit einem alten Stylesheet erscheinen. Das Skript hängt an jeden
-Verweis den Anfang der Prüfsumme an (/site.css?v=…). Nach jeder Änderung an site.css
-oder site.js einmal ausführen. Weitere Ordner (die App-Seiten in den Repositorys
+Verweis den Anfang der Prüfsumme an (/site.css?v=…). Nach jeder Änderung an einer davon
+einmal ausführen. Weitere Ordner (die App-Seiten in den Repositorys
 allgorithmus und open-v) können als Argumente folgen:
 
     python3 tools/stempel.py ../allgorithmus ../open-v/docs
@@ -15,7 +15,7 @@ import re
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-stamps = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()[:10] for name in ("site.css", "site.js")}
+stamps = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()[:10] for name in ("site.css", "site.js", "sonnen.js", "zeitung.css")}
 folders = [root] + [pathlib.Path(arg).resolve() for arg in sys.argv[1:]]
 for folder in folders:
     for page in sorted(folder.rglob("*.html")):

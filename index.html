@@ -4,19 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070a13">
-  <meta name="description" content="Android-Apps von Ambivalenton: Allgorithmus, das Prüfungstraining als Sternenreise, und Öpen‑V für Bus und Bahn. Kostenlos, ohne Werbung, ohne Konto.">
-  <title>Ambivalenton · Apps für Android</title>
+  <meta name="description" content="Zwei Apps von Ambivalenton: Mit Allgorithmus lernst du für die IHK-Prüfung und weckst dabei schlafende Sonnen. Öpen‑V plant deine Wege mit Bus und Bahn. Kostenlos, ohne Werbung, ohne Konto.">
+  <title>Ambivalenton · Zwei Apps für Android</title>
   <link rel="canonical" href="https://ambivalenton.github.io/">
-  <meta property="og:title" content="Ambivalenton · Apps für Android">
-  <meta property="og:description" content="Allgorithmus bringt dich durch die Prüfung. Öpen‑V zur Berufsschule.">
+  <meta property="og:title" content="Ambivalenton · Zwei Apps für Android">
+  <meta property="og:description" content="Die eine App weckt Sonnen. Die andere bringt dich nach Hause.">
   <meta property="og:image" content="https://ambivalenton.github.io/allgorithmus/assets/app/sternenkarte.webp">
   <link rel="icon" href="/assets/ambivalenton-32.png?v=2" sizes="32x32" type="image/png">
   <link rel="icon" href="/assets/ambivalenton-192.png?v=2" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="/assets/ambivalenton-touch.png?v=2">
   <link rel="preload" href="/assets/fonts/fraunces-soft.woff2" as="font" type="font/woff2" crossorigin>
   <script>document.documentElement.classList.add('js')</script>
-  <link rel="stylesheet" href="/site.css?v=ccb6fa8fa3">
-  <script src="/site.js?v=52f86cc477" defer></script>
+  <link rel="prefetch" href="/zeitung/">
+  <link rel="stylesheet" href="/site.css?v=3b1caa79d7">
+  <script src="/sonnen.js?v=1c5407dd77" defer></script>
+  <script src="/site.js?v=f7d771f5c6" defer></script>
 </head>
 <body data-page="home">
   <a class="skip" href="#inhalt">Zum Inhalt</a>
@@ -29,15 +31,7 @@
     <div class="stars stars-near" data-sky=".22" data-loop="760"></div>
   </div>
 
-  <div class="flight" aria-hidden="true">
-    <div class="flight-trail"></div>
-    <svg class="flight-rocket" viewBox="0 0 34 20">
-      <path class="flame" d="M8 10 1 6.6Q3.4 10 1 13.4Z" fill="#ffa155"/>
-      <path d="M9 6.4h13q8 0 11 3.6-3 3.6-11 3.6H9q-1.6-3.6 0-7.2Z" fill="#f3eee5"/>
-      <circle cx="22" cy="10" r="2.1" fill="#3fd3dc"/>
-      <path d="M11 6.4 8 2.4h5l3 4ZM11 13.6l-3 4h5l3-4Z" fill="#ff6476"/>
-    </svg>
-  </div>
+  <div class="flight" aria-hidden="true"></div>
 
   <header class="wrap top">
     <a class="brand" href="/" aria-current="page" aria-label="Ambivalenton, zur Übersicht">
@@ -54,17 +48,18 @@
       </a>
       <a class="gh" href="https://github.com/Ambivalenton">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
+    <a class="minimal" href="/zeitung/"><svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true"><path d="M0 1h16M0 5h16M0 9h16M0 13h9"/></svg>Minimalismus</a>
   </header>
 
   <main id="inhalt">
     <section class="home-hero wrap" data-mood="binary" data-stop="Start" aria-labelledby="titel">
       <div class="home-copy">
         <h1 id="titel" class="lines">
-          <span class="line"><span>Eine App bringt dich</span></span>
-          <span class="line"><span>durch die Prüfung.</span></span>
-          <span class="line later"><span>Die andere zur Berufsschule.</span></span>
+          <span class="line"><span>Die eine App</span></span>
+          <span class="line"><span>weckt Sonnen.</span></span>
+          <span class="line later"><span>Die andere bringt dich nach Hause.</span></span>
         </h1>
-        <p class="lede reveal" style="--i:2">Allgorithmus ist Prüfungstraining als Sternenreise. Öpen‑V plant deine Wege mit Bus und Bahn. Beide sind kostenlos, ohne Werbung und ohne Konto.</p>
+        <p class="lede reveal" style="--i:2">Allgorithmus schickt dich zum Lernen in eine Galaxie, der die Farbe fehlt. Öpen‑V kennt den nächsten Bus. Beide kosten nichts, zeigen keine Werbung und wollen kein Konto.</p>
       </div>
       <div class="far-world a" aria-hidden="true" data-depth="120"><div data-look="14"><img src="/allgorithmus/assets/welt/planet-rosa-klein.webp" width="260" height="260" alt=""></div></div>
       <div class="far-world b" aria-hidden="true" data-depth="60"><div data-look="9"><img src="/allgorithmus/assets/welt/planet-himmel-klein.webp" width="260" height="260" alt=""></div></div>
@@ -73,10 +68,10 @@
         <div class="scene-tilt">
           <span class="scene-orbit" id="bahn-innen" data-turn="-8" style="--ow:58%;--ot:-8deg"></span>
           <span class="scene-orbit" id="bahn-aussen" data-turn="5" style="--ow:97%;--ot:5deg"></span>
-          <div class="scene-sun"><img src="/allgorithmus/assets/welt/sonne-herz-schlaeft.webp" width="600" height="600" alt=""><img class="awake" src="/allgorithmus/assets/welt/sonne-herz-wach.webp" width="600" height="600" alt="" fetchpriority="high"><i class="sun-wave first"></i></div>
-          <a class="scene-body" href="/allgorithmus/" tabindex="-1" data-orbit="bahn-innen" data-phase="0.12" data-period="46" data-release="allgorithmus" data-app-version="1.2.0.13">
+          <div class="scene-sun" data-sun="herz" data-level="0" data-wakes="1200"><img src="/allgorithmus/assets/welt/sonne-herz-schlaeft.webp" width="600" height="600" alt=""><img class="awake" src="/allgorithmus/assets/welt/sonne-herz-wach.webp" width="600" height="600" alt="" fetchpriority="high"><i class="sun-wave first"></i></div>
+          <a class="scene-body" href="/allgorithmus/" tabindex="-1" data-orbit="bahn-innen" data-phase="0.12" data-period="46" data-release="allgorithmus" data-app-version="1.2.0.14">
             <img src="/allgorithmus/assets/allgorithmus.png" width="66" height="66" alt=""><span class="moons"></span>
-            <small>Allgorithmus <em>1.2.0.13</em></small>
+            <small>Allgorithmus <em>1.2.0.14</em></small>
           </a>
           <a class="scene-body" href="/open-v/" tabindex="-1" data-orbit="bahn-aussen" data-phase="0.64" data-period="78" data-release="open-v" data-app-version="1.2.6.3">
             <img src="/open-v/assets/icon.png" width="66" height="66" alt=""><span class="moons"></span>
@@ -92,11 +87,11 @@
           <img class="icon reveal" src="/allgorithmus/assets/allgorithmus.png" width="60" height="60" alt="">
           <p class="kicker reveal">Allgorithmus</p>
           <h2 id="allgo-titel" class="lines">
-            <span class="line"><span>Lernen, bis die</span></span>
-            <span class="line"><span class="soft">Sonne fällt.</span></span>
+            <span class="line"><span>Eine graue Galaxie</span></span>
+            <span class="line"><span class="soft">wartet auf Antworten.</span></span>
           </h2>
-          <p class="reveal">Prüfungstraining für Kaufleute für Digitalisierungs&shy;management: ein endloses Kartenspiel durch Sternsysteme mit 2.122 Fachbegriffen für AP1 und AP2. Jede richtige Antwort bringt einem grauen Planeten Farbe zurück, und was du vergisst, kommt rechtzeitig wieder.</p>
-          <p class="reveal">Dazu schreibt die App Prompts für die KI deiner Wahl: neue Fragen genau zu deinen Schwachstellen und die Vorbereitung aufs Fachgespräch, von der Lernunterlage bis zum Probegespräch über dein eigenes Projekt.</p>
+          <p class="reveal">In den Sonnen schlafen die Allgorithmen, und mit ihnen ist die Farbe verschwunden. Du holst sie zurück, und zwar mit dem Stoff für die Abschlussprüfung der Kaufleute für Digitalisierungsmanagement. Jede richtige Antwort färbt ein Stück Planet. Leuchten alle, wacht die Sonne auf.</p>
+          <p class="reveal">2.122 Fachbegriffe für AP1 und AP2 fliegen mit. Was dir entfällt, legt dir die App rechtzeitig wieder vor. Und wenn du eine KI benutzt, schreibt Allgorithmus ihr den Auftrag: neue Fragen zu deinen Lücken oder ein Probegespräch über dein Projekt.</p>
           <div class="actions reveal" style="--i:1">
             <a class="nebula-btn" href="/allgorithmus/">
               <span class="cloud" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -123,11 +118,11 @@
           <img class="icon reveal" src="/open-v/assets/icon.png" width="60" height="60" alt="">
           <p class="kicker reveal">Öpen‑V</p>
           <h2 id="oepen-titel" class="lines">
-            <span class="line"><span>Deine Wege.</span></span>
-            <span class="line"><span class="soft">Dein Netz.</span></span>
+            <span class="line"><span>Alle deine Wege</span></span>
+            <span class="line"><span class="soft">auf einem Plan.</span></span>
           </h2>
-          <p class="reveal">Deine Lieblingsorte werden zum persönlichen Netzplan, und unterwegs behältst du den nächsten Umstieg im Blick. Frei, werbefrei und ohne Tracking.</p>
-          <p class="reveal">Für die Wartezeit liegen 1.010 kurze Texte bereit, darunter 707 Fakten über Bahnen aus aller Welt, jeder mit Quelle. Und rund 270 Designs sorgen dafür, dass die App nach dir aussieht.</p>
+          <p class="reveal">Zuhause, Arbeit, Training, Oma: Aus deinen Orten wird ein eigener Netzplan. Tipp auf eine Strecke, und du siehst, wann du losmusst und wo du umsteigst. Unterwegs sagt dir Öpen‑V, ob der Anschluss noch klappt.</p>
+          <p class="reveal">Kommt der Bus nicht, kommt wenigstens etwas zu lesen: 1.010 kurze Texte, vom Bahnfakt mit Quelle bis zum Haiku. Und falls dir das Aussehen nicht gefällt, such dir ein anderes aus. Es gibt rund 270.</p>
           <div class="actions reveal" style="--i:1">
             <a class="nebula-btn transit" href="/open-v/">
               <span class="cloud" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -143,29 +138,29 @@
       </section>
     </div>
 
-    <section class="news wrap" id="neues" data-mood="trinary" data-stop="Frisch gelandet" aria-labelledby="neues-titel">
+    <section class="news wrap" id="neues" data-mood="trinary" data-stop="Neuigkeiten" aria-labelledby="neues-titel">
       <h2 id="neues-titel" class="lines">
-        <span class="line"><span>Frisch</span></span>
-        <span class="line"><span class="soft">gelandet.</span></span>
+        <span class="line"><span>Gerade</span></span>
+        <span class="line"><span class="soft">angekommen.</span></span>
       </h2>
       <div class="news-grid">
         <article class="news-item reveal" style="--c:#b79cff" data-news="allgorithmus">
-          <header><img src="/allgorithmus/assets/allgorithmus.png" width="46" height="46" alt=""><h3>Allgorithmus <span class="news-version">1.2.0.13</span><small><time class="news-date" datetime="2026-12-25">25. Dezember 2026</time></small></h3></header>
+          <header><img src="/allgorithmus/assets/allgorithmus.png" width="46" height="46" alt=""><h3>Allgorithmus <span class="news-version">1.2.0.14</span><small><time class="news-date" datetime="2026-12-25">25. Dezember 2026</time></small></h3></header>
           <ul>
-            <li><b>Neues Intro.</b> Die Galaxie leuchtet auf und wird grau, mit eigener Musik und einem Effekt zu jedem Bild.</li>
-            <li><b>Lebendige Sonnen.</b> In schlafenden glimmt es unter der Asche, aus wachen steigen Bögen aus Plasma.</li>
-            <li><b>Andere Blickwinkel.</b> Viele Begriffe haben jetzt eine zweite Frage. So lernst du die Bedeutung statt der Frage.</li>
-            <li><b>Hilfe, die hilft.</b> Der Spickzettel schließt eine falsche Antwort aus oder zeigt den Anfang der Lösung.</li>
+            <li><b>Ein neuer Anfang.</b> Im Intro leuchtet die Galaxie noch einmal auf, dann verliert sie ihre Farbe. Mit eigener Musik.</li>
+            <li><b>Sonnen, die leben.</b> Unter der Asche glimmt es noch. Wer wach ist, wirft Bögen aus Plasma ins All.</li>
+            <li><b>Andersherum gefragt.</b> 940 Begriffe haben jetzt eine zweite Frage. Auswendig gelernte Sätze helfen da nicht mehr.</li>
+            <li><b>Erlaubt spicken.</b> Der Spickzettel streicht eine falsche Antwort oder verrät, wie die Lösung anfängt.</li>
           </ul>
           <a href="/allgorithmus/">Zur App <span aria-hidden="true">→</span></a>
         </article>
         <article class="news-item reveal" style="--c:#6fd0c9;--i:1" data-news="open-v">
           <header><img src="/open-v/assets/icon.png" width="46" height="46" alt=""><h3>Öpen‑V <span class="news-version">1.2.6.3</span><small><time class="news-date" datetime="2026-12-25">25. Dezember 2026</time></small></h3></header>
           <ul>
-            <li><b>1.010 neue Texte.</b> 707 Fakten mit Quelle, 202 Bahnsprüche und 101 Gedanken und Haikus.</li>
-            <li><b>Anschluss im Blick.</b> Die Reisebegleitung erkennt, wenn ein früherer Zug wegen Verspätung noch zu schaffen ist.</li>
-            <li><b>Funkloch? Kein Problem.</b> Ein geladener Fahrplan bleibt offline sichtbar, klar als Planzeit markiert.</li>
-            <li><b>Klare Balken.</b> Start und Ziel stehen groß im Diagramm, Verspätung in Rot.</li>
+            <li><b>Lesestoff für den Bahnsteig.</b> 707 Fakten mit Quelle, 202 Bahnsprüche, 101 Gedanken und Haikus.</li>
+            <li><b>Glück im Verspätungsunglück.</b> Ist ein früherer Zug zu spät und du schaffst ihn noch, sagt dir die Reisebegleitung Bescheid.</li>
+            <li><b>Durchs Funkloch.</b> Ein geladener Fahrplan bleibt sichtbar, deutlich als Planzeit markiert.</li>
+            <li><b>Balken zum Hinschauen.</b> Start und Ziel stehen groß im Diagramm, Verspätung ist rot.</li>
           </ul>
           <a href="/open-v/">Zur App <span aria-hidden="true">→</span></a>
         </article>
@@ -173,13 +168,13 @@
     </section>
 
     <section class="vows wrap" id="versprochen" data-mood="binary" data-stop="Versprochen" aria-label="Versprochen">
-      <p><span>Kostenlos.</span> <span>Ohne Werbung.</span> <span>Ohne Konto.</span> <span>Ohne Tracking.</span></p>
+      <p><span>Kostet nichts.</span> <span>Keine Werbung.</span> <span>Kein Konto.</span> <span>Kein Tracking.</span></p>
     </section>
 
     <section class="little" id="planet" data-little data-play data-mood="night" data-stop="Kleiner Planet" aria-labelledby="planet-titel">
       <div class="wrap">
-        <h2 id="planet-titel" class="lines"><span class="line"><span>Zwei Apps,</span></span> <span class="line"><span class="soft">ein kleiner Planet.</span></span></h2>
-        <p class="lede reveal">Quellcode und alle Versionen liegen offen auf <a href="https://github.com/Ambivalenton">GitHub</a>. Schön, dass du da bist.</p>
+        <h2 id="planet-titel" class="lines"><span class="line"><span>Schön, dass du</span></span> <span class="line"><span class="soft">da warst.</span></span></h2>
+        <p class="lede reveal">Falls du wissen willst, wie die beiden Apps von innen aussehen: Der Quellcode liegt offen auf <a href="https://github.com/Ambivalenton">GitHub</a>.</p>
       </div>
       <div class="lp-space">
         <img class="lp-ring" src="/assets/welt/gleisring.svg" width="1200" height="1200" alt="" loading="lazy">

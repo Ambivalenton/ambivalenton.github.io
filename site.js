@@ -194,9 +194,61 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     [...steps, ...modes].forEach((btn) => btn.addEventListener('click', () => pick(btn)));
   });
 
-  const driftLayers = [...document.querySelectorAll('[data-drift]')].map((el) => ({ el, amount: Number(el.dataset.drift), top: 0, height: 0 }));
-  const rocket = document.querySelector('.flight-rocket');
-  const trail = document.querySelector('.flight-trail');
+  const driftLayers = [...document.querySelectorAll('[data-drift]')].map((el) => ({ el, amount: Number(el.dataset.drift), top: 0, height: 0, strip: el.matches('.theme-row') }));
+  // Auf schmalen Bildschirmen wischt man die Bildreihen selbst. Dort bewegt sie kein Skript, das Wischen gehört
+  // allein dem Browser. Die Bilder werden geladen und entschlüsselt, bevor die Reihe ins Bild kommt.
+  const swipe = matchMedia('(max-width: 920px)');
+  const STRIPS = '.look-strip, .aboard-grid, .theme-row';
+  depthLayers.forEach((layer) => { layer.strip = Boolean(layer.el.closest(STRIPS)); });
+  const settle = () => {
+    if (!swipe.matches) return;
+    [...depthLayers, ...driftLayers].forEach((layer) => { if (layer.strip) layer.el.style.translate = layer.el.style.transform = ''; });
+  };
+  swipe.addEventListener('change', settle);
+  settle();
+  const stock = new IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    stock.unobserve(entry.target);
+    entry.target.querySelectorAll('img').forEach((img) => {
+      img.loading = 'eager';
+      img.decoding = 'sync';
+      img.decode?.().catch(() => {});
+    });
+  }), { rootMargin: '1400px 0px' });
+  document.querySelectorAll(STRIPS).forEach((strip) => stock.observe(strip));
+  // Der Fortschrittsbalken oben: eine Schiene, darauf die Rakete mit echter Flamme. Beim Hochscrollen wendet sie.
+  const flight = document.querySelector('.flight');
+  if (flight) {
+    flight.innerHTML = `
+      <i class="flight-trail"></i>
+      <div class="flight-ship"><div class="flight-turn">
+        <i class="flight-wake"></i><i class="fire"><i></i></i>
+        <svg viewBox="0 0 132 48" width="66" height="24">
+          <defs>
+            <linearGradient id="fl-hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#e9ebf6"/><stop offset=".62" stop-color="#a9aecb"/><stop offset="1" stop-color="#4a4f73"/></linearGradient>
+            <linearGradient id="fl-fin" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f9c"/><stop offset=".5" stop-color="#e8437a"/><stop offset="1" stop-color="#7b2a86"/></linearGradient>
+            <linearGradient id="fl-low" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c23a74"/><stop offset="1" stop-color="#4a1c62"/></linearGradient>
+            <linearGradient id="fl-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8fbff"/><stop offset=".35" stop-color="#4fd8ea"/><stop offset="1" stop-color="#124a7a"/></linearGradient>
+            <linearGradient id="fl-nose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3bb"/><stop offset=".5" stop-color="#ff6476"/><stop offset="1" stop-color="#8d2a5c"/></linearGradient>
+          </defs>
+          <path d="M44 12 24 1.5Q18-.6 14 1L25 14Z" fill="url(#fl-fin)"/>
+          <path d="M6 17.5h10v13H6q-2.6-6.5 0-13Z" fill="#23263d"/><path d="M6.4 19.4h9v2.2h-9.8Z" fill="#7d84ad"/>
+          <path d="M14 14C44 6.5 84 6.5 108 15q14 5 21 9-7 4-21 9C84 41.5 44 41.5 14 34q-3.4-10 0-20Z" fill="url(#fl-hull)"/>
+          <path d="M106 14.4q15 5 23 9.6-8 4.6-23 9.6 4.6-9.6 0-19.2Z" fill="url(#fl-nose)"/>
+          <path d="M30 11q3.2 13 0 26M100 12.7q4.6 11.3 0 22.6" fill="none" stroke="#5a608a" stroke-width="1" opacity=".6"/>
+          <path d="M22 13.6C50 8 82 8 103 13.4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M66 15.5h16q9 1 13 7.5-6 4.5-14 4.5H66q-5 0-5-6t5-6Z" fill="#23263d"/><path d="M67 17.2h14.5q7 .8 10.2 5.4-5 3.2-11 3.2H67q-3.7 0-3.7-4.3t3.7-4.3Z" fill="url(#fl-glass)"/>
+          <path d="M67.5 18.8h11" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>
+          <circle cx="40" cy="23" r="2.3" fill="#ffd65a"/><circle cx="48" cy="23" r="1.5" fill="#fff" opacity=".8"/>
+          <path d="M46 34 25 46.5q-6 2-10 .5L24 33Z" fill="url(#fl-low)"/><path d="M42 27.5 18 31q-6 1.5-9 0l12-6Z" fill="url(#fl-fin)"/>
+        </svg>
+      </div></div>`;
+  }
+  const rocket = flight?.querySelector('.flight-ship');
+  const turning = flight?.querySelector('.flight-turn');
+  const engine = flight?.querySelector('.fire');
+  const trail = flight?.querySelector('.flight-trail');
+  let heading = 1;
   let viewport = innerHeight;
   let range = 1;
   let lastY = scrollY;
@@ -254,28 +306,35 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
       // Was weit weg vom Bildschirm liegt, wird erst wieder bewegt, wenn es näher kommt.
       const far = (layer) => layer.top > y + viewport * 1.6 || layer.top + layer.height < y - viewport * 0.6;
       for (const layer of depthLayers) {
-        if (far(layer)) continue;
+        if (far(layer) || (layer.strip && swipe.matches)) continue;
         const offset = (layer.top + layer.height / 2 - y - viewport / 2) / viewport;
         layer.el.style.translate = `0 ${(offset * layer.amount).toFixed(1)}px`;
       }
       for (const layer of driftLayers) {
-        if (far(layer)) continue;
+        if (far(layer) || (layer.strip && swipe.matches)) continue;
         const offset = (layer.top + layer.height / 2 - y - viewport / 2) / viewport;
         layer.el.style.transform = `translate3d(${(offset * layer.amount).toFixed(1)}px, 0, 0)`;
       }
     }
     if (rocket && trail) {
       const progress = Math.min(1, Math.max(0, y / range));
-      lean += (Math.max(-14, Math.min(14, velocity * 0.5)) - lean) * 0.18;
-      rocket.style.transform = `translate3d(${(progress * (document.documentElement.clientWidth - 40)).toFixed(1)}px, 0, 0) rotate(${lean.toFixed(2)}deg)`;
-      trail.style.transform = `scaleX(${progress.toFixed(4)})`;
-      if (Math.abs(lean) > 0.05) queue();
+      lean += (clamp(Math.abs(pace) * 0.16, 0, 5) - lean) * 0.12;
+      if (pace > 1.5 && heading < 0) { heading = 1; turning.classList.remove('back'); }
+      if (pace < -1.5 && heading > 0) { heading = -1; turning.classList.add('back'); }
+      const width = document.documentElement.clientWidth;
+      rocket.style.transform = `translate3d(${(progress * (width - 84)).toFixed(1)}px, 0, 0) rotate(${(lean * heading).toFixed(2)}deg)`;
+      trail.style.transform = `translate3d(${(progress * (width - 84) + 40 - width).toFixed(1)}px, 0, 0)`;
+      // Schub: im Stand ein kurzes, ruhiges Feuer, beim Scrollen wird es lang.
+      engine.style.setProperty('--thrust', (0.62 + clamp(Math.abs(pace) / 34, 0, 1) * 0.85).toFixed(2));
+      flight.classList.toggle('on', y > 60);
+      if (lean > 0.05) queue();
     }
     for (const t of tracks) {
       if (y + viewport * 1.4 < t.top || y > t.top + t.height + viewport * 0.4) continue;
       t.fn({ y, view: viewport, pass: (y + viewport - t.top) / (t.height + viewport), pin: (y - t.top) / Math.max(1, t.height - viewport) });
     }
     onFrame.forEach((fn) => fn(y));
+    window.sonnen?.busy(Math.abs(pace) > 4);
   }
 
   function queue() {
@@ -408,9 +467,15 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     }
   }, { rootMargin: '120px' });
   lookLayers.forEach((l) => lookWatch.observe(l.el));
-  function gazeFrame() {
-    gaze.x += (aim.x - gaze.x) * 0.09;
-    gaze.y += (aim.y - gaze.y) * 0.09;
+  let gazed = 0;
+  function gazeFrame(now) {
+    // Träge und auf jedem Gerät gleich schnell: Die Maus zieht zügiger, die Neigung des Handys gemächlich nach.
+    const dt = clamp(now - gazed, 4, 50);
+    gazed = now;
+    const pull = 1 - Math.exp(-dt / (finePointer.matches ? 170 : 330));
+    gaze.x += (aim.x - gaze.x) * pull;
+    gaze.y += (aim.y - gaze.y) * pull;
+    window.sonnen?.look(gaze.x, gaze.y);
     for (const { el, amount, on } of lookLayers) {
       if (on) el.style.transform = `translate3d(${(gaze.x * amount).toFixed(1)}px, ${(gaze.y * amount * 0.7).toFixed(1)}px, 0)`;
     }
@@ -430,24 +495,48 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
       aim.y = -(event.clientY / innerHeight - 0.5) * 2;
       wakeGaze();
     }, { passive: true });
-  } else if ('DeviceOrientationEvent' in window && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-    // Wo das Betriebssystem erst um Erlaubnis bitten müsste, bleibt es bei der Bewegung durch Scrollen.
-    let rest = null;
+  } else if ('DeviceOrientationEvent' in window) {
+    // Es wird nie um Erlaubnis gefragt: Wo sie fehlt, kommen keine Werte, und es bleibt bei der Bewegung durch Scrollen.
+    // Gemessen wird die Richtung der Schwerkraft, denn die Winkel selbst springen, sobald man im Liegen von unten
+    // auf das Handy schaut. Atmen, Zittern und langsames Absinken bleiben ohne Wirkung: Erst eine deutliche,
+    // zügige Bewegung weckt das Bild, und sobald die Hand ruhig ist, steht es wieder ganz still.
+    const WAKE = 0.06, REST = 0.018, REACH = 0.32; // im Bogenmaß: rund 3,5 Grad, 1 Grad, 18 Grad
+    let low = null, slow = null, before = null, at = 0, moving = false, calm = 0;
+    const pos = { x: 0, y: 0 };
     addEventListener('deviceorientation', (event) => {
       if (event.gamma === null || event.beta === null || still()) return;
-      const angle = screen.orientation?.angle || 0;
-      const [x, y] = angle === 90 ? [event.beta, -event.gamma] : angle === 270 ? [-event.beta, event.gamma] : [event.gamma, event.beta];
-      if (!rest) rest = { x, y };
-      // Die Ruhelage wandert langsam mit, damit jede Handhaltung nach kurzer Zeit die Mitte ist.
-      rest.x += (x - rest.x) * 0.012;
-      rest.y += (y - rest.y) * 0.012;
-      aim.x = clamp((x - rest.x) / 15, -1, 1);
-      aim.y = clamp((y - rest.y) / 15, -1, 1);
-      wakeGaze();
+      const b = event.beta * Math.PI / 180, c = event.gamma * Math.PI / 180;
+      const pull = [Math.sin(c) * Math.cos(b), -Math.sin(b), -Math.cos(c) * Math.cos(b)];
+      const now = performance.now();
+      const dt = clamp((now - at) / 1000, 0.004, 0.2);
+      at = now;
+      if (!low || dt === 0.2) { low = [...pull]; slow = [...pull]; before = [...pull]; return; }
+      const quick = 1 - Math.exp(-dt / 0.14), late = 1 - Math.exp(-dt / 0.8);
+      for (let i = 0; i < 3; i++) {
+        low[i] += (pull[i] - low[i]) * quick;
+        slow[i] += (low[i] - slow[i]) * late;
+      }
+      const push = Math.hypot(low[0] - slow[0], low[1] - slow[1], low[2] - slow[2]);
+      if (!moving && push > WAKE) { moving = true; calm = 0; }
+      if (moving) {
+        // Gezählt wird nur die Drehung seit dem letzten Messwert, dadurch springt beim Aufwachen nichts.
+        const angle = screen.orientation?.angle || 0;
+        const side = low[0] - before[0], tip = -(before[1] * low[2] - before[2] * low[1]);
+        const [x, y] = angle === 90 ? [tip, -side] : angle === 270 ? [-tip, side] : angle === 180 ? [-side, -tip] : [side, tip];
+        const home = 1 - Math.exp(-dt / 5);
+        pos.x = clamp(pos.x + x - pos.x * home, -REACH, REACH);
+        pos.y = clamp(pos.y + y - pos.y * home, -REACH, REACH);
+        aim.x = pos.x / REACH;
+        aim.y = pos.y / REACH;
+        wakeGaze();
+        calm = push < REST ? calm + dt : 0;
+        if (calm > 0.35) moving = false;
+      }
+      before = [...low];
     });
     const shown = new Set();
     const tiltWatch = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? shown.add(e.target) : shown.delete(e.target))));
-    tilts.forEach((el) => tiltWatch.observe(el));
+    tilts.forEach((el) => { if (!el.closest(STRIPS)) tiltWatch.observe(el); });
     onGaze.push(() => shown.forEach((el) => {
       el.style.transform = `perspective(1100px) rotateX(${(gaze.y * -5).toFixed(2)}deg) rotateY(${(gaze.x * 8).toFixed(2)}deg)`;
       const glare = el.querySelector('.glare');
@@ -670,7 +759,7 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     const byTrain = document.body.dataset.route === 'zug';
     const car = byTrain
       ? '<svg viewBox="0 0 34 20" aria-hidden="true"><path d="M2 3h19q8 0 11 9 .8 4-3 4H2a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 2 3Z" fill="#f3f7f6"/><path d="M.4 11.4h31.4q.8 4.6-2.8 4.6H2A1.6 1.6 0 0 1 .4 14.4Z" fill="#368184"/><path d="M4 5.6h4v3.6H4zM10 5.6h4v3.6h-4z" fill="#ffc95a"/><path d="M20 5.6q5 .4 7.4 4H20Z" fill="#17303f"/></svg>'
-      : '<img src="/allgorithmus/assets/welt/rakete-luna.webp" width="145" height="400" alt="">';
+      : '<span class="ship"><i class="fire"><i></i></i><img src="/allgorithmus/assets/welt/schiff-luna.webp" width="150" height="255" alt=""></span>';
     const nav = document.createElement('nav');
     nav.className = `route ${byTrain ? 'by-train' : 'by-rocket'}`;
     nav.setAttribute('aria-label', 'Auf dieser Seite');
@@ -962,8 +1051,8 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
         <path id="sk-course" d="M50 430C88 540 150 630 226 662S350 765 398 789" fill="none"/>
         <circle r="5" fill="#ffe9a8"><animateMotion dur="3.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".5 0 .5 1"><mpath href="#sk-course"/></animateMotion>
           <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.8;1" dur="3.6s" repeatCount="indefinite"/></circle>
-        <circle cx="51" cy="442" r="5" fill="#ffb15a"><animate attributeName="opacity" values=".9;.3;.8;.4;.9" dur=".9s" repeatCount="indefinite"/>
-          <animate attributeName="r" values="5;3.5;5.5;4;5" dur=".9s" repeatCount="indefinite"/></circle>
+        <g transform="translate(43.4 409) rotate(160.7)"><svg x="-11" y="-3" width="22" height="51" viewBox="0 0 96 224"><image href="/assets/welt/flamme.webp" width="2880" height="224">
+          <animate attributeName="x" calcMode="discrete" dur="1.2s" repeatCount="indefinite" values="${Array.from({ length: 30 }, (_, i) => -96 * i).join(';')}"/></image></svg></g>
         ${orbit('sk-mid', 397.5, 714.5, 238.5, 124.5, -44.9, 46, 'planet-teal.png', 120, '#7fe3d8')}
         ${orbit('sk-out', 389.5, 739, 341.5, 122, -38, 78, 'planet-violet.png', 76, '#c9a6ff')}
         <image href="${root}assets/live/ziel-schild.png" x="310" y="839" width="192" height="44"/>
@@ -1312,6 +1401,7 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
       sun.classList.remove('poked');
       void sun.offsetWidth;
       sun.classList.add('poked');
+      window.sonnen?.poke(sun);
       if (navigator.vibrate) navigator.vibrate(14);
       const from = performance.now();
       const spin = (now) => {
@@ -1394,10 +1484,13 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     const dots = [...saga.querySelectorAll('.saga-dots i')];
     const set = (name, value) => space.style.setProperty(name, value.toFixed(3));
     let shown = -1;
+    const heart = saga.querySelector('[data-sun]');
     track(saga, ({ pin }) => {
       const p = clamp(pin, 0, 1) * 4;
       const back = ease(p, 3.25, 3.7);
-      set('--wake', 1 - ease(p, 0.75, 1.15) + back);          // Sonne wach oder schlafend
+      const awake = 1 - ease(p, 0.75, 1.15) + back;
+      set('--wake', awake);                                    // Sonne wach oder schlafend
+      if (heart) window.sonnen?.level(heart, awake, true);
       set('--away', ease(p, 1.8, 2.4));                        // das System rückt nach hinten, der Boden kommt
       set('--luna', ease(p, 2, 2.4));
       set('--ask', ease(p, 2.35, 2.5) * (1 - ease(p, 2.98, 3.08)));
@@ -1553,19 +1646,38 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
   document.querySelectorAll('[data-crew]').forEach((crew) => {
     const heads = [...crew.querySelectorAll('.crew-row button')];
     const cards = [...crew.querySelectorAll('.crew-card')];
+    const row = crew.querySelector('.crew-row');
+    const say = crew.querySelector('.crew-say');
+    const line = say.querySelector('span');
     const turnOf = new Map();
+    let chosen = 0, placing = 0;
+    const place = () => {
+      placing = 0;
+      const box = crew.getBoundingClientRect(), head = heads[chosen].getBoundingClientRect();
+      const middle = clamp(head.left + head.width / 2 - box.left, 26, box.width - 26);
+      const wide = line.offsetWidth;
+      const left = clamp(middle - wide * 0.42, 0, Math.max(0, box.width - wide));
+      say.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0)`;
+      line.style.setProperty('--tail', `${clamp(middle - left, 24, wide - 24).toFixed(1)}px`);
+    };
+    const placeSoon = () => { placing ||= requestAnimationFrame(place); };
+    row.addEventListener('scroll', placeSoon, { passive: true });
+    onMeasure.push(placeSoon);
     const pick = (i, byHand) => {
+      chosen = i;
       heads.forEach((head, k) => {
         head.setAttribute('aria-pressed', String(k === i));
         const img = head.querySelector('img');
         img.src = img.src.replace(/-(ruhig|jubel)\.webp/, k === i ? '-jubel.webp' : '-ruhig.webp');
       });
       cards.forEach((card, k) => card.classList.toggle('on', k === i));
-      const line = cards[i].querySelector('.bubble-line span');
       const lines = JSON.parse(cards[i].dataset.lines);
       const n = byHand ? ((turnOf.get(i) ?? 0) + 1) % lines.length : 0;
       turnOf.set(i, n);
       line.textContent = lines[n];
+      say.style.setProperty('--c', heads[i].style.getPropertyValue('--c'));
+      place();
+      if (byHand && row.scrollWidth > row.clientWidth) row.scrollTo({ left: heads[i].offsetLeft - (row.clientWidth - heads[i].offsetWidth) / 2, behavior: still() ? 'instant' : 'smooth' });
       if (byHand && !still()) {
         line.animate?.([{ transform: 'scale(.86)', opacity: 0.2 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
         heads[i].querySelector('img').animate?.([{ transform: 'translateY(0) scale(1.06, .92)' }, { transform: 'translateY(-26%) scale(.97, 1.05)', offset: 0.45 }, { transform: 'translateY(0) scale(1.07, .92)', offset: 0.82 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3, .7, .4, 1)' });
@@ -1614,9 +1726,14 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     sun.addEventListener('click', () => {
       const awake = sun.getAttribute('aria-pressed') !== 'true';
       sun.setAttribute('aria-pressed', String(awake));
+      const art = sun.querySelector('[data-sun]');
+      if (art) { window.sonnen?.level(art, awake ? 1 : 0); if (awake) window.sonnen?.poke(art); }
       if (navigator.vibrate) navigator.vibrate(awake ? [10, 40, 26] : 10);
     });
   });
+
+  // Abflug: Die Sonne am Ende der Seite füllt sich mit Farbe, während man auf sie zufliegt.
+  document.querySelectorAll('.dawn [data-sun]').forEach((sun) => track(sun.closest('.dawn'), ({ pass }) => window.sonnen?.level(sun, ease(pass, 0.12, 0.46), true)));
 
   // ---------- Stadt, Zugfenster und kleiner Planet ----------
   // Ebenen, die beim Scrollen seitlich und in der Höhe verschieden schnell wandern
