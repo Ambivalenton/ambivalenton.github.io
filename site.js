@@ -200,8 +200,18 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
   let viewport = innerHeight;
   let range = 1;
   let lastY = scrollY;
+  let lastFrame = 0;
+  let pace = 0; // geglättetes Scrolltempo in Pixeln je Bild
   let lean = 0;
   let queued = false;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const ease = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  // Bühnen melden sich mit track() an und bekommen beim Scrollen ihren Fortschritt:
+  // pass läuft von 0 (unten ins Bild) bis 1 (oben hinaus), pin von 0 bis 1, solange eine hohe Bühne haftet.
+  const tracks = [];
+  const track = (el, fn) => { if (el) tracks.push({ el, fn, top: 0, height: 0 }); };
+  const onMeasure = [];
+  const onFrame = [];
 
   function measure() {
     viewport = innerHeight;
@@ -213,12 +223,27 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
       layer.top = box.top + y;
       layer.height = box.height;
     }
+    for (const t of tracks) {
+      const box = t.el.getBoundingClientRect();
+      t.top = box.top + y;
+      t.height = box.height;
+    }
+    onMeasure.forEach((fn) => fn());
     queue();
   }
 
   function frame() {
     queued = false;
     const y = scrollY;
+    const velocity = y - lastY;
+    lastY = y;
+    // Das Tempo klingt nach Zeit ab, nicht nach Bildern, damit es auf jedem Gerät gleich schnell zur Ruhe kommt.
+    const now = performance.now();
+    const gap = clamp(now - lastFrame, 4, 400);
+    lastFrame = now;
+    pace += (velocity * 16.7 / gap - pace) * (1 - Math.exp(-gap / 75));
+    if (Math.abs(pace) < 0.3) pace = 0;
+    else queue();
     if (!still()) {
       for (const { el, speed, loop } of skyLayers) {
         let shift = y * speed;
@@ -226,24 +251,31 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
         else shift = Math.min(shift, viewport * 0.25);
         el.style.transform = `translate3d(0, ${(-shift).toFixed(1)}px, 0)`;
       }
+      // Was weit weg vom Bildschirm liegt, wird erst wieder bewegt, wenn es näher kommt.
+      const far = (layer) => layer.top > y + viewport * 1.6 || layer.top + layer.height < y - viewport * 0.6;
       for (const layer of depthLayers) {
+        if (far(layer)) continue;
         const offset = (layer.top + layer.height / 2 - y - viewport / 2) / viewport;
         layer.el.style.translate = `0 ${(offset * layer.amount).toFixed(1)}px`;
       }
       for (const layer of driftLayers) {
+        if (far(layer)) continue;
         const offset = (layer.top + layer.height / 2 - y - viewport / 2) / viewport;
         layer.el.style.transform = `translate3d(${(offset * layer.amount).toFixed(1)}px, 0, 0)`;
       }
     }
     if (rocket && trail) {
       const progress = Math.min(1, Math.max(0, y / range));
-      const velocity = y - lastY;
-      lastY = y;
       lean += (Math.max(-14, Math.min(14, velocity * 0.5)) - lean) * 0.18;
       rocket.style.transform = `translate3d(${(progress * (document.documentElement.clientWidth - 40)).toFixed(1)}px, 0, 0) rotate(${lean.toFixed(2)}deg)`;
       trail.style.transform = `scaleX(${progress.toFixed(4)})`;
       if (Math.abs(lean) > 0.05) queue();
     }
+    for (const t of tracks) {
+      if (y + viewport * 1.4 < t.top || y > t.top + t.height + viewport * 0.4) continue;
+      t.fn({ y, view: viewport, pass: (y + viewport - t.top) / (t.height + viewport), pin: (y - t.top) / Math.max(1, t.height - viewport) });
+    }
+    onFrame.forEach((fn) => fn(y));
   }
 
   function queue() {
@@ -361,6 +393,347 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
       if (glare) glare.style.opacity = '0';
     }
   });
+
+  // ---------- Blick: Maus oder Neigung des Handys verschieben Ebenen gegeneinander ----------
+  // data-look nennt den Weg in Pixeln. Die Sensorwerte bleiben im Browser und werden nirgends gespeichert.
+  const aim = { x: 0, y: 0 };
+  const gaze = { x: 0, y: 0 };
+  let gazing = false;
+  const onGaze = [];
+  const lookLayers = [...document.querySelectorAll('[data-look]')].map((el) => ({ el, amount: Number(el.dataset.look), on: false }));
+  const lookWatch = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const layer = lookLayers.find((l) => l.el === entry.target);
+      if (layer) layer.on = entry.isIntersecting;
+    }
+  }, { rootMargin: '120px' });
+  lookLayers.forEach((l) => lookWatch.observe(l.el));
+  function gazeFrame() {
+    gaze.x += (aim.x - gaze.x) * 0.09;
+    gaze.y += (aim.y - gaze.y) * 0.09;
+    for (const { el, amount, on } of lookLayers) {
+      if (on) el.style.transform = `translate3d(${(gaze.x * amount).toFixed(1)}px, ${(gaze.y * amount * 0.7).toFixed(1)}px, 0)`;
+    }
+    onGaze.forEach((fn) => fn());
+    if (Math.abs(aim.x - gaze.x) + Math.abs(aim.y - gaze.y) > 0.012 && !still()) requestAnimationFrame(gazeFrame);
+    else gazing = false;
+  }
+  const wakeGaze = () => {
+    if (gazing || still()) return;
+    gazing = true;
+    requestAnimationFrame(gazeFrame);
+  };
+  if (finePointer.matches) {
+    addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      aim.x = -(event.clientX / innerWidth - 0.5) * 2;
+      aim.y = -(event.clientY / innerHeight - 0.5) * 2;
+      wakeGaze();
+    }, { passive: true });
+  } else if ('DeviceOrientationEvent' in window && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+    // Wo das Betriebssystem erst um Erlaubnis bitten müsste, bleibt es bei der Bewegung durch Scrollen.
+    let rest = null;
+    addEventListener('deviceorientation', (event) => {
+      if (event.gamma === null || event.beta === null || still()) return;
+      const angle = screen.orientation?.angle || 0;
+      const [x, y] = angle === 90 ? [event.beta, -event.gamma] : angle === 270 ? [-event.beta, event.gamma] : [event.gamma, event.beta];
+      if (!rest) rest = { x, y };
+      // Die Ruhelage wandert langsam mit, damit jede Handhaltung nach kurzer Zeit die Mitte ist.
+      rest.x += (x - rest.x) * 0.012;
+      rest.y += (y - rest.y) * 0.012;
+      aim.x = clamp((x - rest.x) / 15, -1, 1);
+      aim.y = clamp((y - rest.y) / 15, -1, 1);
+      wakeGaze();
+    });
+    const shown = new Set();
+    const tiltWatch = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? shown.add(e.target) : shown.delete(e.target))));
+    tilts.forEach((el) => tiltWatch.observe(el));
+    onGaze.push(() => shown.forEach((el) => {
+      el.style.transform = `perspective(1100px) rotateX(${(gaze.y * -5).toFixed(2)}deg) rotateY(${(gaze.x * 8).toFixed(2)}deg)`;
+      const glare = el.querySelector('.glare');
+      if (glare) {
+        glare.style.opacity = '.8';
+        glare.style.transform = `translate(${(gaze.x * 26).toFixed(1)}%, ${(gaze.y * 22).toFixed(1)}%)`;
+      }
+    }));
+  }
+
+  // ---------- Feiertage: derselbe Kalender wie in der App ----------
+  const easter = (year) => {
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const n = h + l - 7 * m + 114;
+    return new Date(year, Math.floor(n / 31) - 1, (n % 31) + 1);
+  };
+  const feastOn = (day) => {
+    const year = day.getFullYear(), month = day.getMonth() + 1, date = day.getDate();
+    const days = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+    const since = days(day) - days(easter(year));
+    const eve = new Date(year, 11, 24);
+    const advent = days(eve) - eve.getDay() - 21;
+    if (month === 1 && date <= 3) return 'newyear';
+    if (month === 12 && date >= 29) return 'silvester';
+    if (days(day) >= advent) return 'christmas';
+    if (since >= -52 && since <= -47) return 'carnival';
+    if (since >= -7 && since <= 1) return 'easter';
+    if (since === 39) return 'ascension';
+    if (since >= 48 && since <= 50) return 'pentecost';
+    if ((month === 4 && date === 30) || (month === 5 && date === 1)) return 'mayday';
+    if (month === 10 && date === 3) return 'unity';
+    if (month === 10 && date >= 29) return 'halloween';
+    if (month === 11 && (date === 10 || date === 11)) return 'martin';
+    return null;
+  };
+  const feastWeather = { christmas: 'schnee', silvester: 'feuerwerk', newyear: 'feuerwerk', unity: 'feuerwerk', carnival: 'konfetti', easter: 'blueten', pentecost: 'blueten', mayday: 'blueten' };
+  const today = feastOn(new Date());
+
+  // ---------- Sternenfeld ----------
+  // Nahe Sterne in vielen Tiefen auf einer Zeichenfläche. Beim schnellen Scrollen ziehen sie Lichtspuren, ab und zu
+  // fällt eine Sternschnuppe. Gezeichnet wird nur, wenn sich etwas bewegt.
+  const weather = { start: () => {} };
+  const skyBox = document.querySelector('.sky');
+  if (skyBox && !still()) {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.className = 'stars-live';
+    skyBox.querySelector('.stars-near')?.remove();
+    skyBox.append(canvas);
+    const amount = Number(skyBox.dataset.stars) || 130;
+    const tones = ['#ffffff', '#ffffff', '#ffe9c4', '#cfe6ff', '#ffd7e6'];
+    const stars = Array.from({ length: amount }, () => {
+      const z = 0.05 + Math.random() ** 2.2 * 0.5;
+      return { x: Math.random() * 1.1 - 0.05, y: Math.random(), z, r: 0.38 + z * 0.9, a: 0.3 + Math.random() * 0.5, c: tones[Math.floor(Math.random() * tones.length)] };
+    });
+    // Eine weiche Flocke, einmal gemalt und dann nur noch gestempelt
+    const snow = document.createElement('canvas');
+    snow.width = snow.height = 24;
+    const flake = snow.getContext('2d');
+    const soft = flake.createRadialGradient(12, 12, 0, 12, 12, 12);
+    soft.addColorStop(0, 'rgba(255,255,255,1)');
+    soft.addColorStop(0.35, 'rgba(240,247,255,.85)');
+    soft.addColorStop(1, 'rgba(225,238,255,0)');
+    flake.fillStyle = soft;
+    flake.fillRect(0, 0, 24, 24);
+    // Nach einem Tipp auf ein Fest fällt das Wetter vor dem Inhalt, sonst bleibt es dahinter.
+    let veil = null;
+    const frontAir = () => {
+      if (!veil) {
+        veil = document.createElement('canvas');
+        veil.className = 'weather-front';
+        document.body.append(veil);
+      }
+      const pen = veil.getContext('2d');
+      const ratio = Math.min(1.5, devicePixelRatio || 1);
+      if (veil.width !== Math.round(innerWidth * ratio) || veil.height !== Math.round(innerHeight * ratio)) {
+        veil.width = Math.round(innerWidth * ratio);
+        veil.height = Math.round(innerHeight * ratio);
+        pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+      return pen;
+    };
+    let w = 0, h = 0, busy = 0, meteor = null;
+    let flakes = [], sparks = [], kind = '', until = -1e4, nextRocket = 0;
+    const size = () => {
+      const ratio = Math.min(1.5, devicePixelRatio || 1);
+      // Die Höhe wächst nur, damit die ein- und ausfahrende Adressleiste nichts neu zeichnen lässt.
+      if (innerWidth === w && innerHeight <= h) return;
+      h = innerWidth === w ? Math.max(h, innerHeight) : innerHeight;
+      w = innerWidth;
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.lineCap = 'round';
+    };
+    const draw = (now) => {
+      ctx.clearRect(0, 0, w, h);
+      const span = h + 160;
+      for (const s of stars) {
+        let y = (s.y * span - lastY * s.z) % span;
+        if (y < 0) y += span;
+        const x = s.x * w + gaze.x * s.z * 70;
+        ctx.globalAlpha = s.a;
+        ctx.strokeStyle = s.c;
+        ctx.lineWidth = s.r * 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 80 + gaze.y * s.z * 50);
+        ctx.lineTo(x, y - 79.99 + gaze.y * s.z * 50 + clamp(pace * s.z * 2.6, -150, 150));
+        ctx.stroke();
+      }
+      if (meteor) {
+        const t = (now - meteor.at) / 900;
+        if (t >= 1) meteor = null;
+        else {
+          const x = meteor.x + meteor.dx * t, y = meteor.y + meteor.dy * t, k = Math.sin(t * Math.PI);
+          const tail = ctx.createLinearGradient(x, y, x - meteor.dx * 0.28 * k, y - meteor.dy * 0.28 * k);
+          tail.addColorStop(0, 'rgba(255,250,235,.95)');
+          tail.addColorStop(1, 'rgba(255,214,150,0)');
+          ctx.globalAlpha = k;
+          ctx.strokeStyle = tail;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - meteor.dx * 0.28 * k, y - meteor.dy * 0.28 * k);
+          ctx.stroke();
+        }
+      }
+      const air = now < until + 1200 ? frontAir() : ctx;
+      if (veil) veil.getContext('2d').clearRect(0, 0, veil.width, veil.height);
+      for (const f of flakes) {
+        const y = ((f.y * h + (now / 1000) * f.v - lastY * 0.3) % (h + 40) + h + 40) % (h + 40) - 20;
+        const x = f.x * w + Math.sin(now / 1000 * f.s + f.p) * 22 + gaze.x * 24 * f.z;
+        air.globalAlpha = f.a * weather.level;
+        air.fillStyle = f.c;
+        if (kind === 'schnee') {
+          air.drawImage(snow, x - f.r * 1.5, y - f.r * 1.5, f.r * 3, f.r * 3);
+        } else {
+          air.save();
+          air.translate(x, y);
+          air.rotate(now / 1000 * f.s * 1.6 + f.p);
+          air.scale(1, Math.abs(Math.cos(now / 1000 * f.s * 1.3 + f.p)) * 0.8 + 0.2);
+          if (kind === 'konfetti') air.fillRect(-f.r * 1.7, -f.r, f.r * 3.4, f.r * 2);
+          else { air.beginPath(); air.ellipse(0, 0, f.r * 2.1, f.r * 1.2, 0, 0, 6.3); air.fill(); }
+          air.restore();
+        }
+      }
+      if (sparks.length) {
+        sparks = sparks.filter((p) => now - p.at < p.life);
+        for (const p of sparks) {
+          const t = (now - p.at) / 1000, k = 1 - (now - p.at) / p.life;
+          const drag = 1 - Math.exp(-2.4 * t);
+          air.globalAlpha = k * weather.level;
+          air.fillStyle = p.c;
+          air.beginPath();
+          air.arc(p.x + p.vx * drag, p.y + p.vy * drag + 46 * t * t, 2.1 * k + 0.6, 0, 6.3);
+          air.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    };
+    const loop = (now) => {
+      busy = 0;
+      // Feiertagswetter gibt es am Seitenanfang und nach einem Tipp auf ein Fest, sonst bleibt der Himmel ruhig.
+      const wants = kind && !document.hidden && !still() && (now < until || (kind === feastWeather[today] && lastY < viewport * 1.1));
+      weather.level = clamp((weather.level || 0) + (wants ? 0.02 : -0.03), 0, 1);
+      if (wants && kind === 'feuerwerk' && now > nextRocket) {
+        nextRocket = now + 700 + Math.random() * 1100;
+        const x = w * (0.12 + Math.random() * 0.76), y = innerHeight * (0.12 + Math.random() * (now < until ? 0.6 : 0.34));
+        const c = ['#ffc95a', '#ff6476', '#6cc8ff', '#45e2b4', '#c9a7ff', '#ffa6c9'][Math.floor(Math.random() * 6)];
+        for (let i = 0; i < 34; i++) {
+          const a = (i / 34) * 6.283, v = 70 + Math.random() * 60;
+          sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c, at: now, life: 1100 + Math.random() * 500 });
+        }
+      }
+      if (!wants && weather.level === 0) { flakes = []; if (!sparks.length && kind !== feastWeather[today]) kind = feastWeather[today] || ''; }
+      draw(now);
+      if (veil && now > until + 1200) { veil.remove(); veil = null; }
+      if (meteor || wants || weather.level > 0 || veil) again();
+    };
+    const again = () => { if (!busy) busy = requestAnimationFrame(loop); };
+    weather.start = (name, seconds = 0) => {
+      if (still() || !name) return;
+      kind = name;
+      sparks = [];
+      const paint = { schnee: ['#ffffff', '#e8f3ff'], konfetti: ['#ff6476', '#ffc95a', '#45e2b4', '#6cc8ff', '#c9a7ff'], blueten: ['#ffb7d2', '#ffd9e6', '#fff1c9'] }[name] || [];
+      flakes = paint.length ? Array.from({ length: Math.round(clamp(w / 14, 26, 70)) }, () => {
+        const z = Math.random();
+        return { x: Math.random(), y: Math.random(), z, r: 1.2 + z * 2.1, v: 26 + z * 46, s: 0.4 + Math.random() * 0.9, p: Math.random() * 6.3, a: 0.3 + z * 0.45, c: paint[Math.floor(Math.random() * paint.length)] };
+      }) : [];
+      until = seconds ? performance.now() + seconds * 1000 : -1e4;
+      again();
+    };
+    const wish = () => {
+      setTimeout(() => {
+        if (!document.hidden && !still()) {
+          const left = Math.random() < 0.5;
+          meteor = { at: performance.now(), x: w * (left ? 0.1 + Math.random() * 0.4 : 0.5 + Math.random() * 0.4), y: h * (0.05 + Math.random() * 0.3), dx: (left ? 1 : -1) * (220 + Math.random() * 200), dy: 120 + Math.random() * 120 };
+          again();
+        }
+        wish();
+      }, 7000 + Math.random() * 9000);
+    };
+    onMeasure.push(() => { size(); again(); });
+    onFrame.push(() => { if (kind && !flakes.length && kind !== 'feuerwerk' && lastY < viewport) weather.start(kind); else if (!busy) draw(performance.now()); });
+    onGaze.push(() => { if (!busy) draw(performance.now()); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+    size();
+    wish();
+    if (feastWeather[today]) weather.start(feastWeather[today]);
+  }
+
+  // ---------- Etappen: wo bin ich, wie weit ist es noch? ----------
+  // Eine kleine Pille unten zeigt den aktuellen Abschnitt. Ein Tipp öffnet die ganze Strecke.
+  const stops = [...document.querySelectorAll('[data-stop]')];
+  if (stops.length > 2) {
+    const byTrain = document.body.dataset.route === 'zug';
+    const car = byTrain
+      ? '<svg viewBox="0 0 34 20" aria-hidden="true"><path d="M2 3h19q8 0 11 9 .8 4-3 4H2a1.6 1.6 0 0 1-1.6-1.6V4.6A1.6 1.6 0 0 1 2 3Z" fill="#f3f7f6"/><path d="M.4 11.4h31.4q.8 4.6-2.8 4.6H2A1.6 1.6 0 0 1 .4 14.4Z" fill="#368184"/><path d="M4 5.6h4v3.6H4zM10 5.6h4v3.6h-4z" fill="#ffc95a"/><path d="M20 5.6q5 .4 7.4 4H20Z" fill="#17303f"/></svg>'
+      : '<img src="/allgorithmus/assets/welt/rakete-luna.webp" width="145" height="400" alt="">';
+    const nav = document.createElement('nav');
+    nav.className = `route ${byTrain ? 'by-train' : 'by-rocket'}`;
+    nav.setAttribute('aria-label', 'Auf dieser Seite');
+    nav.innerHTML = `
+      <ol class="route-list" id="strecke" hidden><span class="route-line" aria-hidden="true"><i></i></span><span class="route-car" aria-hidden="true">${car}</span></ol>
+      <button type="button" class="route-pill" aria-expanded="false" aria-controls="strecke">
+        <svg class="route-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle class="go" cx="18" cy="18" r="15" pathLength="1"/></svg>
+        <span class="visually-hidden">Abschnitt: </span><b></b><span class="num"></span>
+      </button>`;
+    const list = nav.querySelector('.route-list');
+    const pill = nav.querySelector('.route-pill');
+    const name = pill.querySelector('b');
+    const count = pill.querySelector('.num');
+    const go = nav.querySelector('.go');
+    const rail = nav.querySelector('.route-line i');
+    const mark = nav.querySelector('.route-car');
+    const links = stops.map((stop, i) => {
+      if (!stop.id) stop.id = `etappe-${i + 1}`;
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `#${stop.id}`;
+      a.textContent = stop.dataset.stop;
+      li.append(a);
+      list.append(li);
+      return a;
+    });
+    document.body.append(nav);
+    let tops = [];
+    let now = -1;
+    const open = (yes) => {
+      list.hidden = !yes;
+      pill.setAttribute('aria-expanded', String(yes));
+      if (yes) links[Math.max(0, now)]?.scrollIntoView({ block: 'nearest' });
+    };
+    pill.addEventListener('click', () => open(list.hidden));
+    list.addEventListener('click', (event) => { if (event.target.closest('a')) open(false); });
+    document.addEventListener('pointerdown', (event) => { if (!list.hidden && !nav.contains(event.target)) open(false); });
+    nav.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !list.hidden) { open(false); pill.focus(); } });
+    onMeasure.push(() => { tops = stops.map((stop) => stop.getBoundingClientRect().top + scrollY); });
+    // Nach kurzer Ruhe zieht sich die Pille auf ihren Ring zurück, damit sie keinen Text verdeckt.
+    let rest = 0, seen = -1;
+    onFrame.push((y) => {
+      if (Math.abs(y - seen) > 2) {
+        seen = y;
+        nav.classList.remove('calm');
+        clearTimeout(rest);
+        rest = setTimeout(() => nav.classList.add('calm'), 1500);
+      }
+      const at = y + viewport * 0.45;
+      let i = 0;
+      while (i + 1 < tops.length && tops[i + 1] <= at) i++;
+      nav.classList.toggle('on', y > viewport * 0.5 && y < range - 60);
+      go.style.strokeDashoffset = (1 - clamp(y / range, 0, 1)).toFixed(4);
+      if (i === now) return;
+      now = i;
+      name.textContent = stops[i].dataset.stop;
+      count.textContent = `${i + 1}/${stops.length}`;
+      links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')));
+      mark.style.transform = `translateY(${i * 44}px)`;
+      rail.style.transform = `scaleY(${(i / (stops.length - 1)).toFixed(3)})`;
+      if (!still()) name.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.16, .84, .24, 1)' });
+    });
+  }
 
   // ---------- Ein Lauf in drei Zügen: das Telefon wechselt mit dem Text ----------
   const shots = [...document.querySelectorAll('.run-sticky .phone img')];
@@ -698,7 +1071,13 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
       render();
     };
     shot.append(layer);
-    return { start: () => setInterval(tick, 2600) };
+    // Eigenes Ziel: klappt als nächste Abfahrt in die oberste Zeile.
+    const announce = (to) => {
+      rows.unshift(['Ö1', to, 'Gleis 9 ¾', time + 5]);
+      rows.pop();
+      render();
+    };
+    return { start: () => setInterval(tick, 2600), announce };
   };
 
   document.querySelectorAll('[data-live]').forEach((shot) => {
@@ -743,6 +1122,26 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
         run();
       }).catch(() => {});
     };
+    if (kind === 'tafel') {
+      document.querySelectorAll('[data-announce]').forEach((form) => {
+        form.hidden = false;
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          const field = form.querySelector('input');
+          const to = field.value.trim();
+          if (!to) { field.focus(); return; }
+          if (!built) build();
+          field.blur();
+          // Eigene Ziele klappen auf dem Fallblatt, deshalb wechselt die Tafel dorthin zurück.
+          document.querySelector('.board-pick button[data-tafel=""][aria-pressed="false"]')?.click();
+          if (innerWidth < 921) shot.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => {
+            board.announce(to);
+            form.querySelector('output').textContent = `${to}: Abfahrt in 5 Minuten.`;
+          }, innerWidth < 921 ? 700 : 120);
+        });
+      });
+    }
     new IntersectionObserver((entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
       if (visible && !built) build();
@@ -901,35 +1300,436 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     document.addEventListener('visibilitychange', () => { if (document.hidden) pauseClock(); else start = performance.now(); run(); });
     reduce.addEventListener('change', run);
     addEventListener('resize', () => place(performance.now()));
-    if (finePointer.matches) {
-      addEventListener('pointermove', (event) => {
-        if (still() || !visible) return;
-        const x = event.clientX / innerWidth - 0.5, y = event.clientY / innerHeight - 0.5;
-        tilt.style.transform = `rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 14).toFixed(2)}deg)`;
-      }, { passive: true });
-    }
+    onGaze.push(() => { if (visible) tilt.style.transform = `rotateX(${(gaze.y * 6).toFixed(2)}deg) rotateY(${(gaze.x * -8).toFixed(2)}deg)`; });
+    // Ein Tipp auf die Sonne: Eine Lichtwelle läuft hinaus, und die Monde drehen kurz auf.
+    const sun = scene.querySelector('.scene-sun');
+    sun?.addEventListener('click', () => {
+      if (still()) return;
+      const wave = document.createElement('i');
+      wave.className = 'sun-wave';
+      sun.append(wave);
+      wave.addEventListener('animationend', () => wave.remove(), { once: true });
+      sun.classList.remove('poked');
+      void sun.offsetWidth;
+      sun.classList.add('poked');
+      if (navigator.vibrate) navigator.vibrate(14);
+      const from = performance.now();
+      const spin = (now) => {
+        const t = (now - from) / 1600;
+        if (t >= 1) return;
+        offset += 260 * Math.sin(t * Math.PI);
+        requestAnimationFrame(spin);
+      };
+      requestAnimationFrame(spin);
+    });
     place(performance.now());
   });
 
   // ---------- Graue Galaxie ----------
   // Kleine Geschichtsbilder bewegen sich nur, solange sie zu sehen sind.
+  // Dauer-Animationen ruhen, solange ihr Abschnitt nicht zu sehen ist. Das spart Akku und hält das Scrollen flüssig.
+  // Gruppen mit data-play regeln das selbst.
+  if (document.getAnimations) {
+    const troupes = new Map();
+    const curtain = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      const troupe = troupes.get(entry.target);
+      troupe.open = entry.isIntersecting;
+      troupe.all.forEach((a) => {
+        if (a.playState === 'idle' || !a.effect?.target?.isConnected) troupe.all.delete(a);
+        else troupe.open ? a.play() : a.pause();
+      });
+    }), { rootMargin: '25% 0px' });
+    const enlist = (a) => {
+      const target = a.effect?.target;
+      if (!a.animationName || a.timeline !== document.timeline || a.playState !== 'running' || a.effect.getTiming().iterations !== Infinity) return;
+      if (!target || target.closest('[data-play], .sky')) return;
+      const stage = target.closest('section, header, footer');
+      if (!stage) return;
+      if (!troupes.has(stage)) { troupes.set(stage, { open: true, all: new Set() }); curtain.observe(stage); }
+      const troupe = troupes.get(stage);
+      if (troupe.all.has(a)) return;
+      troupe.all.add(a);
+      if (!troupe.open) a.pause();
+    };
+    document.addEventListener('animationstart', (event) => event.target.getAnimations?.({ subtree: true }).forEach(enlist));
+    document.getAnimations().forEach(enlist);
+  }
   document.querySelectorAll('[data-play]').forEach((group) => {
     new IntersectionObserver((entries) => {
       group.classList.toggle('playing', entries.some((entry) => entry.isIntersecting));
-    }, { rootMargin: '80px 0px' }).observe(group);
+    }, { rootMargin: '120px 0px' }).observe(group);
   });
   // Hintergrundplaneten: Erreicht ein grauer Planet die Bildmitte, bekommt er seine Farbe und behält sie.
   const greyPlanets = document.querySelectorAll('.greyworld .gp');
+  const painted = { read: 0, played: 0 };
+  const tellPainted = () => {
+    const sum = painted.read + painted.played;
+    document.querySelectorAll('[data-painted]').forEach((el) => {
+      el.hidden = !sum;
+      el.textContent = sum === 1 ? 'Beim Lesen hast du schon einen Planeten gefärbt.' : `Beim Lesen hast du schon ${number(sum)} Planeten gefärbt.`;
+    });
+  };
   if (greyPlanets.length) {
     const painter = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         entry.target.classList.add('lit');
+        painted.read += 1;
+        tellPainted();
         painter.unobserve(entry.target);
       }
     }, { rootMargin: '0px 0px -42% 0px' });
     greyPlanets.forEach((planet) => painter.observe(planet));
   }
+
+  // ---------- Die Geschichte als Bühne ----------
+  // Die Bühne haftet am Bildschirm, der Fortschritt beim Scrollen erzählt: bunt, grau, „Warum?“, wieder bunt.
+  document.querySelectorAll('[data-saga]').forEach((saga) => {
+    if (still()) return;
+    saga.classList.add('pinned');
+    const space = saga.querySelector('.saga-space');
+    const texts = [...saga.querySelectorAll('.saga-texts > li')];
+    const planets = [...space.querySelectorAll('.sg-planet')];
+    const crew = [...space.querySelectorAll('.sg-crew > span')];
+    const dots = [...saga.querySelectorAll('.saga-dots i')];
+    const set = (name, value) => space.style.setProperty(name, value.toFixed(3));
+    let shown = -1;
+    track(saga, ({ pin }) => {
+      const p = clamp(pin, 0, 1) * 4;
+      const back = ease(p, 3.25, 3.7);
+      set('--wake', 1 - ease(p, 0.75, 1.15) + back);          // Sonne wach oder schlafend
+      set('--away', ease(p, 1.8, 2.4));                        // das System rückt nach hinten, der Boden kommt
+      set('--luna', ease(p, 2, 2.4));
+      set('--ask', ease(p, 2.35, 2.5) * (1 - ease(p, 2.98, 3.08)));
+      set('--drop', ease(p, 2.62, 3.02));
+      set('--bloom', ease(p, 3, 3.6));                         // Farbe breitet sich über den Boden aus
+      planets.forEach((planet, i) => {
+        const near = 0.95 + i * 0.15;
+        planet.style.setProperty('--c', (1 - ease(p, near, near + 0.25) + ease(p, 3.4 + i * 0.09, 3.62 + i * 0.09)).toFixed(3));
+      });
+      crew.forEach((figure) => {
+        const i = Number(figure.dataset.at);
+        figure.style.setProperty('--on', ease(p, 2.15 + i * 0.05, 2.5 + i * 0.05).toFixed(3));
+        figure.style.setProperty('--c', ease(p, 2.98 + i * 0.13, 3.14 + i * 0.13).toFixed(3));
+      });
+      const now = Math.min(3, Math.floor(p + 0.06));
+      if (now !== shown) {
+        shown = now;
+        texts.forEach((text, i) => { text.classList.toggle('on', i === now); text.classList.toggle('past', i < now); });
+        dots.forEach((dot, i) => dot.classList.toggle('on', i <= now));
+      }
+    });
+  });
+
+  // ---------- Mitmachen: Färbe einen Planeten ----------
+  // Echte Fragen aus dem Katalog. Gerechnet wird wie in der App: Farbe mal Multiplikator, die Serie zählt mit.
+  document.querySelectorAll('[data-paint]').forEach((game) => {
+    const pool = JSON.parse(game.querySelector('script').textContent);
+    const $ = (sel) => game.querySelector(sel);
+    const world = $('.pw'), level = $('.pw-level'), hold = $('.pw-hold'), points = $('.pw-points'), goalEl = $('.pw-goal');
+    const colour = $('.pw-hold img'), grey = $('.pw-grey');
+    const ask = $('.paint-ask'), answers = $('.paint-answers'), after = $('.paint-after'), why = $('.paint-why'), next = $('.paint-next');
+    const topic = $('.paint-topic'), tries = $('.paint-tries'), bubble = $('.paint-say span'), figure = $('.paint-figure');
+    const worlds = [['blau', 'WLANtis', 210], ['orange', 'RAID-404 c', 240], ['gruen', 'Cachepunkt', 240]];
+    const say = {
+      hello: ['Stell dir das hier mal in Bunt vor!', 'Grau in Grau. Das ändern wir jetzt.', 'Neuer Planet, neue Fragen. Mein Lieblingsteil!'],
+      right: ['Schnurrr! Richtig!', 'Gefangen! Die Antwort gehört uns.', 'Miau heißt übrigens: Bravo!'],
+      wrong: ['Daneben gesprungen. Kenn ich.', 'Pfote drauf: Die nächste sitzt.'],
+      won: ['Ich lande immer auf den Pfoten. Meistens.', 'Neugier hat noch keiner Katze geschadet. Nur dem Grau.'],
+      lost: ['Die Farbe bleibt. Wir kommen wieder!', 'Neun Leben wären jetzt praktisch.']
+    };
+    const pickLine = (key) => { bubble.textContent = say[key][Math.floor(Math.random() * say[key].length)]; };
+    let order = [], turn = 0, score = 0, goal = 210, streak = 0, left = 4, at = -1, done = false;
+    const shuffle = (list) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
+    // Je näher am Ziel, desto wärmer: Rot, Orange, Gold und am Ende Grün, wie in der App
+    const near = () => { const k = score / goal; return k >= 1 ? '#7be08a' : k > 0.7 ? '#ffd65a' : k > 0.35 ? '#ffa155' : '#ff7a80'; };
+    const fill = () => {
+      const k = clamp(score / goal, 0, 1);
+      const off = 100 - (k === 0 ? 0 : 14 + k * 80);
+      level.style.transform = `translateY(${off.toFixed(1)}%)`;
+      hold.style.transform = `translateY(${(-off).toFixed(1)}%)`;
+      points.style.color = near();
+      world.classList.toggle('full', k >= 1);
+    };
+    const count = (from, to) => {
+      if (still()) { points.textContent = number(to); return; }
+      const start = performance.now();
+      const step = (now) => {
+        const t = clamp((now - start) / 900, 0, 1);
+        points.textContent = number(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const triesText = () => { tries.textContent = left === 1 ? 'Letzter Versuch' : `Noch ${left} Versuche`; };
+    const mood = (name) => { figure.src = figure.src.replace(/figur-luna-\w+/, `figur-luna-${name}`); };
+    const deal = () => {
+      if (turn >= order.length) { order = shuffle(pool.map((_, i) => i)); turn = 0; }
+      const q = pool[order[turn++]];
+      topic.textContent = q.t;
+      ask.textContent = q.q;
+      after.hidden = true;
+      triesText();
+      answers.replaceChildren(...shuffle(q.a.map((text, i) => ({ text, right: i === 0 }))).map(({ text, right }) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = text;
+        b.addEventListener('click', () => answer(b, right, q));
+        if (right) b.dataset.right = '';
+        return b;
+      }));
+    };
+    const splash = (hit) => {
+      if (still()) return;
+      const drop = document.createElement('i');
+      drop.className = hit ? 'pw-drop' : 'pw-miss';
+      world.append(drop);
+      setTimeout(() => drop.remove(), 1500);
+    };
+    const answer = (button, right, q) => {
+      if (answers.classList.contains('locked')) return;
+      answers.classList.add('locked');
+      [...answers.children].forEach((b) => { b.disabled = true; if ('right' in b.dataset) b.classList.add('right'); });
+      if (!right) button.classList.add('wrong');
+      left -= 1;
+      let gain = 0;
+      if (right) {
+        streak += 1;
+        gain = 60 * streak;
+        const before = score;
+        score += gain;
+        splash(true);
+        setTimeout(() => { fill(); count(before, score); }, still() ? 0 : 420);
+      } else {
+        streak = 0;
+        splash(false);
+      }
+      if (navigator.vibrate) navigator.vibrate(right ? [12, 40, 22] : 30);
+      done = score >= goal || left === 0;
+      pickLine(score >= goal ? 'won' : left === 0 ? 'lost' : right ? 'right' : 'wrong');
+      mood(right ? 'jubel' : 'ruhig');
+      why.textContent = (right ? `Richtig! 60 Farbe × ${streak} = ${number(gain)} Punkte. ` : 'Leider nein. ') + q.w;
+      if (score >= goal) {
+        painted.played += 1;
+        tellPainted();
+        why.textContent += ` ${worlds[at][1]} leuchtet wieder!`;
+        setTimeout(() => world.classList.add('party'), still() ? 0 : 900);
+      }
+      next.firstChild.textContent = done ? (score >= goal ? 'Nächster Planet ' : 'Noch ein Anlauf ') : 'Nächste Frage ';
+      triesText();
+      if (left === 0) tries.textContent = score >= goal ? 'Geschafft' : 'Keine Versuche mehr';
+      after.hidden = false;
+      next.focus({ preventScroll: true });
+    };
+    const land = (again) => {
+      if (!again) at = (at + 1) % worlds.length;
+      const [file, title, target] = worlds[at];
+      const root = '/allgorithmus/assets/welt/';
+      colour.src = `${root}planet-${file}.webp`;
+      grey.src = `${root}planet-${file}-grau.webp`;
+      $('.pw-name').textContent = title;
+      goal = target;
+      goalEl.textContent = number(goal);
+      score = 0; streak = 0; left = 4; done = false;
+      points.textContent = '0';
+      world.classList.remove('party');
+      fill();
+      pickLine('hello');
+      mood('ruhig');
+    };
+    next.addEventListener('click', () => {
+      answers.classList.remove('locked');
+      if (done) land(score < goal);
+      deal();
+      answers.firstElementChild?.focus({ preventScroll: true });
+    });
+    order = shuffle(pool.map((_, i) => i));
+    land(false);
+    deal();
+    game.classList.add('ready');
+  });
+
+  // ---------- Die Crew: antippen und kennenlernen ----------
+  document.querySelectorAll('[data-crew]').forEach((crew) => {
+    const heads = [...crew.querySelectorAll('.crew-row button')];
+    const cards = [...crew.querySelectorAll('.crew-card')];
+    const turnOf = new Map();
+    const pick = (i, byHand) => {
+      heads.forEach((head, k) => {
+        head.setAttribute('aria-pressed', String(k === i));
+        const img = head.querySelector('img');
+        img.src = img.src.replace(/-(ruhig|jubel)\.webp/, k === i ? '-jubel.webp' : '-ruhig.webp');
+      });
+      cards.forEach((card, k) => card.classList.toggle('on', k === i));
+      const line = cards[i].querySelector('.bubble-line span');
+      const lines = JSON.parse(cards[i].dataset.lines);
+      const n = byHand ? ((turnOf.get(i) ?? 0) + 1) % lines.length : 0;
+      turnOf.set(i, n);
+      line.textContent = lines[n];
+      if (byHand && !still()) {
+        line.animate?.([{ transform: 'scale(.86)', opacity: 0.2 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+        heads[i].querySelector('img').animate?.([{ transform: 'translateY(0) scale(1.06, .92)' }, { transform: 'translateY(-26%) scale(.97, 1.05)', offset: 0.45 }, { transform: 'translateY(0) scale(1.07, .92)', offset: 0.82 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3, .7, .4, 1)' });
+        if (navigator.vibrate) navigator.vibrate(12);
+      }
+    };
+    heads.forEach((head, i) => head.addEventListener('click', () => pick(i, true)));
+    crew.classList.add('ready');
+    pick(0, false);
+  });
+
+  // ---------- Feiertagsfenster ----------
+  document.querySelectorAll('[data-feasts]').forEach((box) => {
+    const buttons = [...box.querySelectorAll('[data-feast]')];
+    const image = box.querySelector('.porthole-now');
+    const greet = box.querySelector('.feast-greet');
+    const when = box.querySelector('.feast-when');
+    const line = box.querySelector('.bubble-line span');
+    let turn = 0;
+    const pick = (button, byHand) => {
+      const mine = ++turn;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      greet.textContent = button.dataset.greet;
+      when.textContent = button.dataset.when;
+      line.textContent = button.dataset.line;
+      const src = `/allgorithmus/assets/welt/fenster-${button.dataset.feast}.webp`;
+      const probe = new Image();
+      probe.src = src;
+      const show = () => {
+        if (mine !== turn) return;
+        image.src = src;
+        image.alt = `Lunas Raketenfenster mit dem Schmuck für ${button.textContent.trim()}`;
+        if (byHand && !still()) image.animate?.([{ opacity: 0, transform: 'scale(1.05) rotate(-3deg)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.16, .84, .24, 1)' });
+      };
+      probe.decode ? probe.decode().then(show).catch(show) : (probe.onload = show);
+      if (byHand) weather.start(feastWeather[button.dataset.feast], 7);
+    };
+    buttons.forEach((button) => button.addEventListener('click', () => pick(button, true)));
+    // Ist gerade ein Fest, steht es schon im Fenster.
+    const first = buttons.find((b) => b.dataset.feast === today);
+    if (first) pick(first, false);
+  });
+
+  // ---------- Schlafende Sonnen: ein Tipp weckt sie ----------
+  document.querySelectorAll('.sleepy').forEach((sun) => {
+    sun.addEventListener('click', () => {
+      const awake = sun.getAttribute('aria-pressed') !== 'true';
+      sun.setAttribute('aria-pressed', String(awake));
+      if (navigator.vibrate) navigator.vibrate(awake ? [10, 40, 26] : 10);
+    });
+  });
+
+  // ---------- Stadt, Zugfenster und kleiner Planet ----------
+  // Ebenen, die beim Scrollen seitlich und in der Höhe verschieden schnell wandern
+  document.querySelectorAll('[data-city]').forEach((city) => {
+    const layers = [...city.querySelectorAll('[data-x]')].map((el) => ({ el, x: Number(el.dataset.x), up: Number(el.dataset.up) || 0 }));
+    let last = 0.5;
+    const place = (pass) => {
+      last = pass;
+      if (still()) return;
+      for (const { el, x, up } of layers) {
+        el.style.transform = `translate3d(${(-pass * x + gaze.x * x * 0.08).toFixed(1)}px, ${((0.62 - pass) * up).toFixed(1)}px, 0)`;
+      }
+    };
+    track(city, ({ pass }) => place(clamp(pass, 0, 1)));
+    onGaze.push(() => { if (city.classList.contains('playing')) place(last); });
+  });
+  document.querySelectorAll('[data-window]').forEach((pane) => {
+    // Vor dem Fenster ist es so hell wie gerade beim Besucher, bis er selbst eine Tageszeit wählt.
+    const hour = new Date().getHours();
+    const picks = [...pane.querySelectorAll('[data-time]')];
+    const set = (name) => {
+      pane.dataset.now = name;
+      picks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.time === name)));
+    };
+    set(hour >= 22 || hour < 6 ? 'nacht' : hour < 9 ? 'morgen' : hour < 18 ? 'tag' : 'abend');
+    picks.forEach((b) => b.addEventListener('click', () => set(b.dataset.time)));
+    // Wer schneller scrollt, fährt schneller.
+    const layers = [...pane.querySelectorAll('.pane-layer')];
+    let rate = 1;
+    track(pane, () => {
+      const target = 1 + Math.min(5, Math.abs(pace) * 0.14);
+      if (Math.abs(target - rate) < 0.05) return;
+      rate = target;
+      layers.forEach((layer) => layer.getAnimations?.().forEach((a) => { a.playbackRate = rate; }));
+    });
+  });
+  document.querySelectorAll('[data-little]').forEach((little) => {
+    const ball = little.querySelector('.lp-ball');
+    track(little, ({ pass }) => { if (!still()) ball.style.transform = `rotate(${(38 - pass * 76).toFixed(2)}deg)`; });
+    little.querySelectorAll('.lp-crew button').forEach((button) => button.addEventListener('click', () => {
+      little.querySelectorAll('.lp-crew button').forEach((b) => b.classList.toggle('talk', b === button && !b.classList.contains('talk')));
+      if (!still()) button.querySelector('img').animate?.([{ transform: 'none' }, { transform: 'translateY(-34%) rotate(6deg)', offset: 0.45 }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.3, .7, .4, 1)' });
+    }));
+  });
+
+  // ---------- Bahnhof: Der Zug fährt beim Scrollen ein, die Uhr geht richtig ----------
+  document.querySelectorAll('[data-station]').forEach((station) => {
+    const ride = station.querySelector('.st-train');
+    const text = station.querySelector('.st-sign strong');
+    track(station, ({ pass }) => {
+      const t = clamp((pass - 0.12) / 0.4, 0, 1);
+      const k = 1 - (1 - t) ** 3;
+      if (!still()) ride.style.transform = `translate3d(${((k - 1) * 130).toFixed(2)}%, 0, 0)`;
+      if (text) text.textContent = k > 0.985 ? 'Bitte einsteigen' : 'fährt ein';
+    });
+    const hands = ['h', 'm', 's'].map((n) => station.querySelector(`.clock-${n}`));
+    let timer = 0;
+    const tick = () => {
+      const now = new Date();
+      const s = now.getSeconds(), m = now.getMinutes(), h = now.getHours() % 12;
+      hands[0].style.transform = `rotate(${h * 30 + m / 2}deg)`;
+      hands[1].style.transform = `rotate(${m * 6}deg)`;
+      // Bahnhofsuhren laufen etwas zu schnell und warten oben auf die neue Minute.
+      hands[2].style.transform = `rotate(${Math.min(360, s * 6.2)}deg)`;
+      hands[2].style.transitionDuration = s === 0 ? '0s' : '';
+    };
+    const run = (on) => { clearInterval(timer); timer = 0; if (on) { tick(); if (!still()) timer = setInterval(tick, 1000); } };
+    new IntersectionObserver((entries) => run(entries.some((e) => e.isIntersecting))).observe(station);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) run(false); else run(true); });
+    tick();
+  });
+
+  // ---------- Prompt-Blatt: Der Text schreibt sich, sobald man ihn erreicht ----------
+  document.querySelectorAll('[data-type]').forEach((paper) => {
+    if (still()) return;
+    let i = 0;
+    const walk = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walk.nextNode()) nodes.push(walk.currentNode);
+    nodes.forEach((node) => {
+      const words = node.textContent.split(/(\s+)/);
+      node.replaceWith(...words.map((word) => {
+        if (!word.trim()) return document.createTextNode(word);
+        const span = document.createElement('span');
+        span.className = 'tw';
+        span.style.setProperty('--i', i++);
+        span.textContent = word;
+        return span;
+      }));
+    });
+    paper.classList.add('typing');
+    new IntersectionObserver((entries, watch) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      watch.disconnect();
+      paper.classList.add('typed');
+    }, { threshold: 0.35 }).observe(paper);
+  });
+
+  // ---------- Stand der Apps ----------
+  document.querySelectorAll('[data-version-of]').forEach((el) => appVersion(el.dataset.versionOf).then((v) => { el.textContent = v; }).catch(() => {}));
+  document.querySelectorAll('[data-news]').forEach((card) => {
+    const repo = card.dataset.news;
+    githubRelease(`${repo}/releases/latest`).catch(() => githubRelease(`${repo}/releases/tags/vorschau`)).then((release) => {
+      const version = ((release.tag_name + ' ' + (release.name || '')).match(/\d+(?:\.\d+)+/) || [])[0];
+      const date = new Date(release.published_at);
+      if (version) card.querySelector('.news-version').textContent = version;
+      if (!Number.isNaN(date.getTime())) {
+        const el = card.querySelector('.news-date');
+        el.dateTime = release.published_at;
+        el.textContent = date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+      }
+    }).catch(() => {});
+  });
 
   // ---------- Vergrößerte Screenshots ----------
   const viewer = document.querySelector('dialog.viewer');
@@ -951,6 +1751,9 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
     viewer.addEventListener('click', (event) => { if (event.target === viewer) viewer.close(); });
     viewer.addEventListener('close', () => lastLink?.focus());
   }
+
+  // Alle Bühnen sind angemeldet, jetzt einmal ausmessen und zeichnen.
+  measure();
 })();
 
 // Die APK trägt ihre Version im Namen. Die Knöpfe zeigen deshalb auf die Release-Seite und holen sich,
