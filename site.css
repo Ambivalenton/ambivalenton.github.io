@@ -291,19 +291,23 @@ em { font-style: normal; }
 }
 .nav .gh:hover { color: var(--moon); }
 
-/* Der Weg zur ruhigen Ansicht: schwarz auf weiß gesetzt wie ein Zeitungskopf, mitten im All */
+/* Der Weg zur ruhigen Ansicht: ein kleiner Knopf in der Ecke, immer in der Zeile mit dem Namen */
 .minimal {
-  display: inline-flex; align-items: center; gap: .55em; min-height: 44px; padding: 6px 14px 7px;
-  color: #fff; background: #000; border: 1px solid #fff; border-radius: 2px;
-  font: 500 1rem/1.1 var(--display); text-decoration: none; white-space: nowrap;
-  transition: background .3s ease, color .3s ease; -webkit-tap-highlight-color: transparent;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+  color: var(--moon); background: rgba(8, 12, 26, .84); border: 1px solid rgba(255, 255, 255, .22); border-radius: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), inset 0 -2px 0 rgba(0, 0, 0, .4);
+  transition: background .3s ease, color .3s ease, transform .5s var(--spring); -webkit-tap-highlight-color: transparent;
+  view-transition-name: schalter;
 }
-.minimal svg { flex: none; } .minimal path { stroke: currentColor; stroke-width: 1.4; fill: none; }
-.minimal:hover { background: #fff; color: #000; }
+.minimal svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.minimal:hover { background: var(--moon); color: #070a13; }
+.minimal:active { transform: scale(.92); transition-duration: .12s; }
 .minimal.wechsel { display: none; }
+.top .brand { view-transition-name: marke; }
 .top .nav { margin-left: auto; }
 @media (max-width: 620px) {
-  .top .minimal { order: 2; } .top .nav { order: 3; flex: 1 0 100%; margin: 0; }
+  .top .brand { flex: 1 1 0; min-width: 0; }
+  .top .minimal { order: 2; margin-block: -5px; } .top .nav { order: 3; flex: 1 0 100%; margin: 0; }
   .top .app-link { flex: 1; justify-content: center; }
 }
 
@@ -1849,7 +1853,7 @@ main.painted { position: relative; isolation: isolate; }
   .mod-cloud > span { scale: .62; }
   .mod-cloud .m1 { right: 30%; top: -7%; } .mod-cloud .m2 { right: -4%; top: -14%; } .mod-cloud .m3, .mod-cloud .m5, .mod-cloud .m6, .mod-cloud .m7 { display: none; } .mod-cloud .m4 { right: 0; top: 44%; }
   .world.in-city { padding-bottom: 190px; }
-  .home-hero .far-world.a { right: 6%; bottom: 2%; } .home-hero .far-world.c { left: -16%; bottom: 40%; }
+  .home-hero .far-world.a { right: 6%; bottom: 2%; } .home-hero .far-world.c { left: -16%; bottom: calc(min(76vw, 380px) - 84px); } /* hängt an der Szene, damit er auch bei großer Schrift nie hinter dem Text steht */
 }
 @media (max-width: 560px) {
   .wake-suns { grid-template-columns: repeat(2, minmax(0, 1fr)); }

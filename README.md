@@ -12,17 +12,17 @@ GitHub Pages liefert `/allgorithmus/` und `/open-v/` immer aus den gleichnamigen
 
 ## Die ruhige Ansicht
 
-Der Knopf „Minimalismus“ führt von jeder Seite zu ihrer Zeitungsfassung: `zeitung/index.html` hier, `zeitung/index.html` in allgorithmus und `docs/zeitung/index.html` in open-v. Alle drei teilen sich `zeitung.css`, brauchen kein JavaScript und nutzen Schriften aus `assets/fonts/zeitung/` (SIL Open Font License 1.1, Lizenztexte liegen daneben). Impressum und Datenschutz zeigen mit `?zeitung` denselben Text in dieser Gestaltung.
+Der Knopf „Minimalismus“ (das Buch oben rechts) führt von jeder Seite zu ihrer ruhigen Fassung: `minimal/index.html` hier, `minimal/index.html` in allgorithmus und `docs/minimal/index.html` in open-v. Alle drei teilen sich `minimal.css`, brauchen kein JavaScript und nutzen Schriften aus `assets/fonts/minimal/` (SIL Open Font License 1.1, Lizenztexte liegen daneben). Impressum und Datenschutz zeigen mit `?minimal` denselben Text in dieser Gestaltung.
 
-Schlagzeilen füllen die Spalte auf den Punkt genau. Die Maße dafür stehen im HTML und müssen nach jeder Änderung an einer `.z`-Zeile neu bestimmt werden (benötigt Playwright, Pillow und einen lokalen Server mit allen drei Seiten):
+Überschriften füllen die Spalte auf den Punkt genau. Die Maße dafür stehen im HTML und müssen nach jeder Änderung an einer `.z`-Zeile neu bestimmt werden (benötigt Playwright, Pillow und einen lokalen Server mit allen drei Seiten):
 
 ```bash
-python3 tools/zeitung_masse.py http://127.0.0.1:8124 zeitung/index.html ../allgorithmus/zeitung/index.html ../open-v/docs/zeitung/index.html
+python3 tools/zeilen_masse.py http://127.0.0.1:8124 minimal/index.html ../allgorithmus/minimal/index.html ../open-v/docs/minimal/index.html
 ```
 
 ## Versionsmarken
 
-Nach jeder Änderung an `site.css`, `site.js`, `sonnen.js` oder `zeitung.css` die Versionsmarken setzen, auch in den App-Seiten, wenn deren Repositorys daneben ausgecheckt sind:
+Nach jeder Änderung an `site.css`, `site.js`, `sonnen.js` oder `minimal.css` die Versionsmarken setzen, auch in den App-Seiten, wenn deren Repositorys daneben ausgecheckt sind:
 
 ```bash
 python3 tools/stempel.py ../allgorithmus ../open-v/docs

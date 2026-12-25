@@ -4,39 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="Die ruhige Ansicht von Ambivalenton: zwei Apps für Android, gesetzt wie eine Zeitung. Weiße Schrift auf Schwarz, keine Effekte.">
-  <title>Ambivalenton · Die Zeitung</title>
-  <link rel="canonical" href="https://ambivalenton.github.io/zeitung/">
-  <meta property="og:title" content="Ambivalenton · Die Zeitung">
-  <meta property="og:description" content="Zwei Apps für Android, gesetzt wie eine Zeitung.">
+  <meta name="description" content="Zwei Apps für Android, ganz in Ruhe: weiße Schrift auf Schwarz, Bilder im Text, keine Effekte.">
+  <title>Ambivalenton · Zwei Apps für Android</title>
+  <link rel="canonical" href="https://ambivalenton.github.io/minimal/">
+  <meta property="og:title" content="Ambivalenton · Zwei Apps für Android">
+  <meta property="og:description" content="Die eine weckt Sonnen. Die andere bringt dich nach Hause.">
   <link rel="icon" href="/assets/ambivalenton-32.png?v=2" sizes="32x32" type="image/png">
   <link rel="icon" href="/assets/ambivalenton-192.png?v=2" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="/assets/ambivalenton-touch.png?v=2">
-  <link rel="preload" href="/assets/fonts/zeitung/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/zeitung/grenze-gotisch.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/zeitung/playfair.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/zeitung.css?v=dd6377ddae">
+  <link rel="preload" href="/assets/fonts/minimal/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/minimal/playfair.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/minimal.css?v=5cb3e2ff0f">
   <style>
-    .aufmacher { display: grid; gap: 0 clamp(36px, 5vw, 76px); margin-top: clamp(26px, 4vw, 50px); }
-    .aufmacher .artikel:first-child { padding-top: 0; }
+    .plakat { margin-top: clamp(30px, 5vw, 60px); max-width: 860px; }
+    .aufmacher { display: grid; gap: 0 clamp(36px, 5vw, 76px); }
     .katze { --druck: #ffc85a; }
     .bahn { --druck: #6fd9cf; }
     .katze .rund { --gr: 58%; --kreis: 43%; --luft: 2px; margin-block: -1.3em -.6em; }
-    .seite-drei { display: grid; gap: 50px clamp(30px, 4vw, 56px); padding-top: clamp(54px, 9vw, 120px); }
+    .kleines { display: grid; gap: 50px clamp(30px, 4vw, 56px); padding-top: clamp(54px, 9vw, 120px); }
     .kurz p { padding: .62em 0; border-bottom: 1px solid var(--linie); }
     .kurz p + p { margin: 0; }
     .anzeige { display: grid; place-content: center; min-height: 300px; padding: 34px 20px; border: 1px solid var(--weiss); outline: 1px solid var(--weiss); outline-offset: 4px; margin: 5px; text-align: center; position: relative; }
     .anzeige small { position: absolute; top: 10px; left: 0; right: 0; font-size: .78em; font-style: italic; color: var(--leise); }
     .anzeige p { font-size: 1.7em; line-height: 1.12; color: var(--weiss); }
     .anzeige p + p { margin-top: .7em; font-size: 1em; font-style: italic; color: var(--leise); }
-    .wetter dl { display: grid; grid-template-columns: auto 1fr; gap: .45em 1em; }
-    .wetter dt { font-style: italic; color: var(--druck); }
+    .fakten dl { display: grid; grid-template-columns: auto 1fr; gap: .45em 1em; }
+    .fakten dt { font-style: italic; color: var(--druck); }
     .versprochen { padding-top: clamp(70px, 11vw, 150px); }
     .versprochen .satz { --fuge: clamp(14px, 3.4cqi, 40px); }
     @media (min-width: 900px) {
-      .aufmacher { grid-template-columns: 7fr 5fr; }
+      .aufmacher { grid-template-columns: 7fr 5fr; margin-top: clamp(64px, 8vw, 110px); }
+      .aufmacher .artikel:first-child { padding-top: 0; }
       .aufmacher .artikel + .artikel { margin: 0; padding: 0 0 0 clamp(18px, 2.5vw, 38px); border-top: 0; border-left: 1px solid var(--linie); }
-      .seite-drei { grid-template-columns: 5fr 4fr 4fr; }
+      .kleines { grid-template-columns: 5fr 4fr 4fr; }
       .katze .rund { --gr: 46%; }
       .bahn .schirm { grid-template-columns: 1fr 1fr; }
     }
@@ -45,24 +45,21 @@
 <body>
   <a class="sprung" href="#inhalt">Zum Inhalt</a>
   <div class="blatt">
-    <header>
-      <div class="leiste">
-        <nav aria-label="Seiten"><a href="/zeitung/" aria-current="page">Titel</a><a href="/allgorithmus/zeitung/">Allgorithmus</a><a href="/open-v/zeitung/">Öpen‑V</a></nav>
-        <a class="wechsel" href="/">Mit Effekten</a>
-      </div>
-      <div class="kopf">
-        <h1 class="satz"><span class="z gotisch" style="--w:5.120;--l:0.045;--o:0.067;--u:0.010">Ambivalenton</span></h1>
-        <p class="unterzeile">Das Blatt mit den zwei Seiten</p>
-        <p class="datum"><span>0,00 €</span><span>Erscheint, wenn es fertig ist</span><span>werbefrei</span></p>
-      </div>
+    <header class="leiste">
+      <a class="marke" href="/minimal/" aria-label="Ambivalenton, zur Übersicht" aria-current="page"><img src="/assets/brand-a.png?v=2" width="115" height="96" alt="">mbivalenton</a>
+      <nav aria-label="Apps"><a href="/allgorithmus/minimal/">Allgorithmus</a><a href="/open-v/minimal/">Öpen‑V</a></nav>
+      <a class="minimal wechsel" href="/" aria-label="Mit Effekten" title="Mit Effekten"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="5.6"/><path d="M6.6 14.3c-3 2.1-4.8 4.1-4.3 5 .8 1.4 6.7-.9 12.4-4.7s9.5-8 8.7-9.4c-.5-.9-3.1-.3-6.4 1.3"/></svg></a>
     </header>
 
     <main id="inhalt">
+      <h1 class="satz plakat"><span class="z playfair" style="--br:87.5;--st:500;--w:4.700;--l:0.030;--o:0.044;--u:0.190">Die eine App</span> <span class="z anybody" style="--br:75;--st:900;color:#ffc85a;--w:6.545;--l:0.010;--o:0.110;--u:0.010">weckt Sonnen.</span> <span class="z lese-kursiv" style="--st:350;--w:7.180;--l:-0.040;--o:0.075;--u:0.235">Die andere bringt</span> <span class="z overpass" style="--st:700;color:#6fd9cf;--w:7.840;--l:0.050;--o:0.025;--u:0.015">dich nach Hause.</span></h1>
+      <p class="vorspann">Allgorithmus schickt dich zum Lernen in eine Galaxie, der die Farbe fehlt. Öpen‑V kennt den nächsten Bus.</p>
+
       <div class="aufmacher">
         <article class="artikel katze">
-          <p class="rubrik">Aus dem All</p>
-          <h2 class="satz"><span class="z playfair" style="--br:87.5;--st:600;--w:4.160;--l:0.030;--o:0.064;--u:0.015">Katze stellt</span> <span class="z playfair-kursiv" style="--w:4.405;--l:0.035;--o:0.044;--u:0.195">eine Frage,</span> <span class="z playfair kommt" style="--br:87.5;--st:800;--w:6.350;--l:0.040;--o:0.059;--u:0.015">Sonne wacht auf</span></h2>
-          <p class="vorspann">Im Lernspiel Allgorithmus kehrt die Farbe in eine graue Galaxie zurück. Nötig ist dafür bloß Prüfungswissen.</p>
+          <p class="rubrik">Allgorithmus</p>
+          <h2 class="satz"><span class="z playfair" style="--br:87.5;--st:600;--w:6.255;--l:0.030;--o:0.059;--u:0.195">Eine Katze fragt,</span> <span class="z playfair-kursiv" style="--w:4.525;--l:0.035;--o:0.044;--u:0.015">eine Sonne</span> <span class="z playfair kommt" style="--br:87.5;--st:800;--w:3.800;--l:0.000;--o:0.059;--u:0.015">wacht auf</span></h2>
+          <p class="vorspann">Ein Lernspiel, in dem du einer grauen Galaxie die Farbe zurückgibst. Du brauchst dafür bloß Prüfungswissen.</p>
           <div class="text">
             <img class="rund farbe" src="/allgorithmus/assets/welt/sonne-herz-wach.webp" width="600" height="600" alt="Eine wache Sonne: bunter Ring aus Plasma, in der Mitte ein lächelnder Allgorithmus im Zahnrad">
             <p class="initiale">Am Anfang war hier alles bunt. In jeder Sonne wohnte ein Allgorithmus und machte aus verstandenen Fragen Licht und Farbe. Dann kamen die Antworten von allein, niemand fragte mehr, und einer nach dem anderen nickte ein. Bis eine Katze namens Luna nach oben sah und ein einziges Wort sagte: Warum?</p>
@@ -70,41 +67,41 @@
             <figure class="schirm farbe"><img src="/allgorithmus/assets/app/kartentisch.webp" width="540" height="1169" alt="Der Planet Nettuna ist ganz mit roter Farbe gefüllt, darunter eine Hand voll Karten"><figcaption><b>Nettuna, frisch gestrichen.</b> 210 Punkte waren nötig, 252 sind es geworden.</figcaption></figure>
             <p class="ende">Internet braucht sie dafür nicht. Im All wäre das auch schwierig.</p>
           </div>
-          <a class="weiter" href="/allgorithmus/zeitung/">Weiter im Sternenboten</a>
+          <a class="weiter" href="/allgorithmus/minimal/">Mehr über Allgorithmus</a>
         </article>
 
         <article class="artikel bahn">
-          <p class="rubrik">Nahverkehr</p>
-          <h2 class="satz"><span class="z overpass" style="--st:200;--w:3.655;--l:0.105;--o:0.025;--u:0.215">Fahrgast</span> <span class="z overpass" style="--st:500;--w:3.485;--l:0.050;--o:0.025;--u:0.015">erreicht</span> <span class="z overpass kommt" style="--st:900;--w:4.905;--l:0.015;--o:0.025;--u:0.015">Anschluss</span></h2>
-          <p class="vorspann">Möglich machte es ein früherer Zug. Er war selbst zu spät.</p>
+          <p class="rubrik">Öpen‑V</p>
+          <h2 class="satz"><span class="z overpass" style="--st:200;--w:4.615;--l:0.065;--o:0.025;--u:0.015">Zum Glück</span> <span class="z overpass" style="--st:500;--w:5.400;--l:0.080;--o:0.025;--u:0.215">kam ein Zug</span> <span class="z overpass kommt" style="--st:900;--w:3.420;--l:0.055;--o:0.025;--u:0.205">zu spät</span></h2>
+          <p class="vorspann">Der eigene Anschluss war weg. Der Zug davor hatte selbst Verspätung und war noch zu kriegen.</p>
           <div class="text">
             <p class="initiale" style="--ini:Overpass">Öpen‑V ist eine Fahrplan-App, die sich nach den Wegen ihrer Leute richtet. Zuhause, Arbeit, Training und Oma stehen auf einem eigenen Netzplan. Ein Tipp auf die Strecke dazwischen genügt, und es steht da, wann es losgeht und wo umgestiegen wird.</p>
             <p>Wackelt unterwegs der Anschluss, sucht die App nach dem, was noch zu schaffen ist. Und wer trotzdem warten muss, bekommt etwas zu lesen: 1.010 kurze Texte, vom Bahnfakt mit Quelle bis zum Haiku.</p>
             <figure class="schirm farbe"><img src="/open-v/assets/web/netzplan.webp" width="540" height="1169" alt="Öpen-V: Lieblingsorte als Netzplan mit bunten Linien"><figcaption><b>Oma, Arbeit, Training.</b> Der Netzplan zeigt nur die Orte, die einem wichtig sind.</figcaption></figure>
           </div>
-          <a class="weiter" href="/open-v/zeitung/">Weiter im Kursbuch</a>
+          <a class="weiter" href="/open-v/minimal/">Mehr über Öpen‑V</a>
         </article>
       </div>
 
-      <div class="seite-drei">
+      <div class="kleines">
         <section class="kasten kurz">
-          <h2>Kurz gemeldet</h2>
-          <p><b>All.</b> Der Allgorithmus hat einen neuen Anfang: Im Intro leuchtet die Galaxie noch einmal auf, dann verliert sie ihre Farbe. Mit eigener Musik.</p>
-          <p><b>Bahnsteig.</b> Ein geladener Fahrplan übersteht jetzt auch das Funkloch, deutlich als Planzeit markiert.</p>
-          <p><b>Bordküche.</b> Spicken ist erlaubt. Der Spickzettel streicht eine falsche Antwort oder verrät, wie die Lösung anfängt.</p>
-          <p><b>Strecke.</b> Verspätung ist im Balkendiagramm ab sofort rot. Sie war es vorher auch schon, nur nicht auf dem Bildschirm.</p>
+          <h2>Neu dabei</h2>
+          <p><b>Neuer Anfang.</b> Im Intro von Allgorithmus leuchtet die Galaxie noch einmal auf, dann verliert sie ihre Farbe. Mit eigener Musik.</p>
+          <p><b>Funkloch.</b> Ein geladener Fahrplan bleibt jetzt auch ohne Netz stehen, deutlich als Planzeit markiert.</p>
+          <p><b>Spickzettel.</b> Spicken ist erlaubt. Er streicht eine falsche Antwort oder verrät, wie die Lösung anfängt.</p>
+          <p><b>Verspätung.</b> Sie ist im Balkendiagramm jetzt rot. Sie war es vorher auch schon, nur nicht auf dem Bildschirm.</p>
           <p><b>Sonnen.</b> Unter der Asche glimmt es. Wer wach ist, wirft Bögen aus Plasma ins All.</p>
         </section>
         <section class="kasten">
-          <h2>Rätsel</h2>
+          <h2>Zum Mitraten</h2>
           <p>Der Chef schreibt per Mail: „Bin in einer Sitzung, kauf schnell Gutscheine und schick mir die Codes.“ Was ist das?</p>
           <ol class="antworten"><li data-b="a">Eine normale Dienstanweisung</li><li data-b="b">Sehr wahrscheinlich Betrug</li><li data-b="c">Ein Fall für die Reisekosten</li></ol>
           <p class="loesung">Lösung: b. Zeitdruck, Geheimhaltung und Gutscheine sind typische Zeichen. Lieber anrufen.</p>
         </section>
         <div>
-          <section class="kasten wetter">
-            <h2>Das Wetter</h2>
-            <dl><dt>Im All</dt><dd>klar, vereinzelt Plasma</dd><dt>Am Gleis</dt><dd>Verspätung, gegen Mittag aufgeholt</dd><dt>Hier</dt><dd>durchgehend dunkel</dd></dl>
+          <section class="kasten fakten">
+            <h2>Auf einen Blick</h2>
+            <dl><dt>Android</dt><dd>ab Version 8</dd><dt>Allgorithmus</dt><dd>läuft ganz ohne Netz</dd><dt>Öpen‑V</dt><dd>braucht Netz für aktuelle Zeiten</dd><dt>Quellcode</dt><dd>offen, bei beiden</dd></dl>
           </section>
           <aside class="anzeige" style="margin-top:44px"><small>Anzeige</small><p>Hier steht<br>keine Werbung.</p><p>Und sie kommt auch nicht noch.</p></aside>
         </div>
@@ -116,8 +113,8 @@
     </main>
 
     <footer class="schluss">
-      <p>Diese Ausgabe ist gesetzt aus <span class="schrift gotisch">Grenze Gotisch</span>, <span class="schrift">Newsreader</span>, <span class="schrift playfair" style="--op:60">Playfair</span>, <span class="schrift overpass" style="--st:600">Overpass</span>, <span class="schrift imbue">Imbue</span>, <span class="schrift anybody" style="--st:600">Anybody</span> und <span class="schrift handjet">Handjet</span>. Alle sieben sind frei und stehen unter der SIL Open Font License. Der Quellcode beider Apps liegt offen auf <a href="https://github.com/Ambivalenton">GitHub</a>.</p>
-      <nav aria-label="Weitere Seiten"><a href="/">Mit Effekten</a><a href="/impressum/?zeitung">Impressum</a><a href="/datenschutz/?zeitung">Datenschutz</a></nav>
+      <p>Die Schriften heißen <span class="schrift">Newsreader</span>, <span class="schrift playfair" style="--op:60">Playfair</span>, <span class="schrift overpass" style="--st:600">Overpass</span>, <span class="schrift imbue">Imbue</span>, <span class="schrift anybody" style="--st:600">Anybody</span> und <span class="schrift handjet">Handjet</span>. Alle sechs sind frei und stehen unter der SIL Open Font License. Der Quellcode beider Apps liegt offen auf <a href="https://github.com/Ambivalenton">GitHub</a>.</p>
+      <nav aria-label="Weitere Seiten"><a href="/">Mit Effekten</a><a href="/impressum/?minimal">Impressum</a><a href="/datenschutz/?minimal">Datenschutz</a></nav>
     </footer>
   </div>
 </body>

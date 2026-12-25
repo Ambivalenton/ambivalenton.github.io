@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Versioniert die gemeinsamen Dateien (site.css, site.js, sonnen.js, zeitung.css) in allen HTML-Seiten.
+"""Versioniert die gemeinsamen Dateien (site.css, site.js, sonnen.js, minimal.css) in allen HTML-Seiten.
 
 GitHub Pages erlaubt Browsern, Dateien zehn Minuten zwischenzuspeichern. Ohne Version
 kann eine neue Seite mit einem alten Stylesheet erscheinen. Das Skript hängt an jeden
@@ -15,7 +15,7 @@ import re
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-stamps = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()[:10] for name in ("site.css", "site.js", "sonnen.js", "zeitung.css")}
+stamps = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()[:10] for name in ("site.css", "site.js", "sonnen.js", "minimal.css")}
 folders = [root] + [pathlib.Path(arg).resolve() for arg in sys.argv[1:]]
 for folder in folders:
     for page in sorted(folder.rglob("*.html")):

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Misst die Schlagzeilen der Zeitungsansicht und schreibt die Maße in die HTML-Dateien.
+"""Misst die Überschriften der Ansicht „Minimalismus“ und schreibt die Maße in die HTML-Dateien.
 
 Jede Zeile mit der Klasse „z“ füllt ihre Spalte genau aus. Dafür braucht sie vier Werte in em:
 Breite (--w), Vorbreite links (--l), Überstand über die Versalhöhe (--o) und Unterlänge (--u).
 Gemessen wird an den gezeichneten Buchstaben, deshalb stehen auch runde und kursive bündig.
 Nach jeder Änderung an einer solchen Zeile oder an den Schriften ausführen:
 
-    python3 tools/zeitung_masse.py http://127.0.0.1:8124 zeitung/index.html ../allgorithmus/zeitung/index.html …
+    python3 tools/zeilen_masse.py http://127.0.0.1:8124 minimal/index.html ../allgorithmus/minimal/index.html …
 
 Die Seiten müssen unter der angegebenen Adresse erreichbar sein (lokaler Webserver).
 Braucht Node mit Playwright sowie Pillow.

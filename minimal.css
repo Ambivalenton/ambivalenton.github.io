@@ -1,4 +1,4 @@
-/* Ambivalenton – die Zeitung.
+/* Ambivalenton – die Ansicht „Minimalismus“.
    Die ruhige Ansicht aller Seiten: weiße Schrift auf Schwarz, Bilder im Text, kein Skript.
    Alles, was sich bewegt, bewegt sich einmal und langsam. */
 
@@ -6,16 +6,17 @@
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .4s; }
 
 /* ---------- Schriften (alle unter der SIL Open Font License, Texte liegen daneben) ---------- */
-@font-face { font-family: Lese; src: url(/assets/fonts/zeitung/newsreader.woff2) format("woff2"); font-weight: 300 750; font-style: normal; font-display: swap; }
-@font-face { font-family: Lese; src: url(/assets/fonts/zeitung/newsreader-kursiv.woff2) format("woff2"); font-weight: 300 650; font-style: italic; font-display: swap; }
-@font-face { font-family: Playfair; src: url(/assets/fonts/zeitung/playfair.woff2) format("woff2"); font-weight: 300 900; font-stretch: 87.5% 112.5%; font-style: normal; font-display: block; }
-@font-face { font-family: Playfair; src: url(/assets/fonts/zeitung/playfair-kursiv.woff2) format("woff2"); font-weight: 300 900; font-style: italic; font-display: block; }
-@font-face { font-family: Imbue; src: url(/assets/fonts/zeitung/imbue.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
-@font-face { font-family: Gotisch; src: url(/assets/fonts/zeitung/grenze-gotisch.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
-@font-face { font-family: Handjet; src: url(/assets/fonts/zeitung/handjet.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
-@font-face { font-family: Anybody; src: url(/assets/fonts/zeitung/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: block; }
-@font-face { font-family: Bricolage; src: url(/assets/fonts/zeitung/bricolage.woff2) format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: block; }
-@font-face { font-family: Overpass; src: url(/assets/fonts/zeitung/overpass.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: Marke; src: url(/assets/fonts/fraunces-soft.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Lese; src: url(/assets/fonts/minimal/newsreader.woff2) format("woff2"); font-weight: 300 750; font-style: normal; font-display: swap; }
+@font-face { font-family: Lese; src: url(/assets/fonts/minimal/newsreader-kursiv.woff2) format("woff2"); font-weight: 300 650; font-style: italic; font-display: swap; }
+@font-face { font-family: Playfair; src: url(/assets/fonts/minimal/playfair.woff2) format("woff2"); font-weight: 300 900; font-stretch: 87.5% 112.5%; font-style: normal; font-display: block; }
+@font-face { font-family: Playfair; src: url(/assets/fonts/minimal/playfair-kursiv.woff2) format("woff2"); font-weight: 300 900; font-style: italic; font-display: block; }
+@font-face { font-family: Imbue; src: url(/assets/fonts/minimal/imbue.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: Gotisch; src: url(/assets/fonts/minimal/grenze-gotisch.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: Handjet; src: url(/assets/fonts/minimal/handjet.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: Anybody; src: url(/assets/fonts/minimal/anybody.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: block; }
+@font-face { font-family: Bricolage; src: url(/assets/fonts/minimal/bricolage.woff2) format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: block; }
+@font-face { font-family: Overpass; src: url(/assets/fonts/minimal/overpass.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
 
 :root {
   color-scheme: dark;
@@ -45,19 +46,25 @@ a:hover { text-decoration-thickness: .14em; color: var(--weiss); }
 
 .blatt { max-width: 1240px; margin-inline: auto; padding-inline: var(--rand); overflow-x: clip; }
 
-/* ---------- Leiste ---------- */
-.leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; padding-block: 10px; font-size: clamp(.98rem, .9rem + .4vw, 1.08rem); line-height: 1.2; }
-.leiste nav { display: flex; gap: clamp(12px, 3vw, 28px); }
-.leiste a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--leise); }
-.leiste a:hover, .leiste a[aria-current] { color: var(--weiss); }
-.leiste a[aria-current] { font-style: italic; }
-.leiste .wechsel { color: var(--weiss); gap: .5em; }
-.wechsel::before { content: ""; width: .62em; height: .62em; border-radius: 50%; background: var(--druck); transition: scale .4s ease; }
-.wechsel:hover::before { scale: 1.5; }
+/* ---------- Kopf: Name, Tabs und Knopf stehen genau dort, wo sie auch auf der Seite mit Effekten stehen ---------- */
+.leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding-block: 18px 0; line-height: 1.2; }
+.marke { display: inline-flex; align-items: baseline; margin-right: auto; font: 560 1.18rem/1 Marke, Georgia, serif; letter-spacing: -.01em; color: var(--weiss); text-decoration: none; white-space: nowrap; view-transition-name: marke; }
+.marke img { flex: none; width: auto; height: 1.5em; max-width: none; margin-right: -.03em; translate: 0 .1em; }
+.leiste nav { display: flex; gap: clamp(20px, 3vw, 28px); font-size: clamp(1.02rem, .94rem + .4vw, 1.12rem); }
+.leiste nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--leise); }
+.leiste nav a:hover, .leiste nav a[aria-current] { color: var(--weiss); }
+.leiste nav a[aria-current] { font-style: italic; }
+.minimal { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--weiss); border: 1px solid var(--linie); border-radius: 13px; text-decoration: none; transition: border-color .3s ease, color .3s ease; view-transition-name: schalter; -webkit-tap-highlight-color: transparent; }
+.minimal svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.minimal:hover { color: var(--druck); border-color: var(--druck); }
+@media (max-width: 620px) {
+  .marke { flex: 1 1 0; min-width: 0; font-size: 1.06rem; }
+  .leiste .minimal { margin-block: -5px; } .leiste nav { order: 3; flex: 1 0 100%; padding-top: 6px; }
+}
 
 /* ---------- Satz auf volle Breite ----------
    Jede Zeile steht genau so groß, dass sie die Spalte füllt. Die Maße in den style-Attributen sind an den
-   fertigen Buchstaben gemessen (tools/zeitung_masse.py): --w Breite, --l Vorbreite links, --o Überstand über
+   fertigen Buchstaben gemessen (tools/zeilen_masse.py): --w Breite, --l Vorbreite links, --o Überstand über
    die Versalhöhe, --u Unterlänge, alles in em. */
 .satz { container-type: inline-size; display: block; font-weight: 400; color: var(--weiss); --luecke: .16em; }
 .satz .z {
@@ -80,13 +87,6 @@ a:hover { text-decoration-thickness: .14em; color: var(--weiss); }
 .anybody { font-family: Anybody; font-variation-settings: "wdth" var(--br, 100), "wght" var(--st, 800); }
 .bricolage { font-family: Bricolage; font-variation-settings: "wdth" var(--br, 100), "wght" var(--st, 800); }
 .overpass { font-family: Overpass; font-variation-settings: "wght" var(--st, 800); }
-
-/* ---------- Titelkopf ---------- */
-.kopf { padding-top: clamp(14px, 3vw, 34px); }
-.kopf .unterzeile { margin-top: clamp(14px, 2.4vw, 26px); text-align: center; font-style: italic; font-size: 1.12em; }
-.datum { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 18px; align-items: baseline; margin-top: clamp(14px, 2vw, 22px); padding: 9px 0 8px; border-block: 1px solid var(--weiss); font-size: .86em; line-height: 1.3; position: relative; }
-.datum::after { content: ""; position: absolute; inset: auto 0 -5px; border-bottom: 3px solid var(--weiss); }
-.datum > :last-child { text-align: right; }
 
 /* ---------- Artikel ---------- */
 .artikel { padding-block: clamp(54px, 9vw, 128px) 0; }
@@ -141,7 +141,7 @@ figcaption b { font-weight: 500; color: var(--text); }
 .liste .punkte { flex: 1; min-width: 1.4em; height: .5em; background: radial-gradient(circle, var(--leise) 1px, transparent 1.3px) 0 100% / 7px 4px repeat-x; }
 .liste dd, .liste .zahl { font-feature-settings: "tnum"; color: var(--weiss); white-space: nowrap; }
 
-/* Kästen auf der Titelseite */
+/* Kleine Kästen auf der Startseite */
 .kasten { border-top: 3px solid var(--weiss); padding-top: 12px; }
 .kasten h2 { font: 600 1.28em/1.15 var(--lese); color: var(--weiss); margin-bottom: .6em; }
 .kasten p + p { margin-top: .7em; }
@@ -152,7 +152,7 @@ figcaption b { font-weight: 500; color: var(--text); }
 .antworten li { display: grid; grid-template-columns: 1.4em 1fr; }
 .antworten li::before { content: attr(data-b); font-style: italic; color: var(--druck); }
 
-/* Impressum der Ausgabe */
+/* Seitenfuß */
 .schluss { margin-top: clamp(80px, 12vw, 160px); padding-block: 22px 60px; border-top: 3px solid var(--weiss); position: relative; font-size: .94em; line-height: 1.5; color: var(--leise); }
 .schluss::before { content: ""; position: absolute; inset: 2px 0 auto; border-top: 1px solid var(--weiss); }
 .schluss p { max-width: 38em; text-wrap: pretty; }
@@ -160,24 +160,20 @@ figcaption b { font-weight: 500; color: var(--text); }
 .schluss nav { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 1em; }
 .schluss nav a { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* ---------- Impressum und Datenschutz in der ruhigen Ansicht (?zeitung) ---------- */
-.zeitung .sky, .zeitung .flight, .zeitung .top .brand, .zeitung .top .gh, .zeitung .top small, .zeitung .top .minimal:not(.wechsel) { display: none; }
-.zeitung .skip { position: absolute; left: -999px; }
-.zeitung .wrap { max-width: 1240px; margin-inline: auto; padding-inline: var(--rand); }
-.zeitung .top { display: flex; align-items: center; justify-content: space-between; padding-block: 10px; }
-.zeitung .top .nav { display: flex; gap: 20px; }
-.zeitung .top a { display: inline-flex; align-items: center; gap: .5em; min-height: 44px; color: var(--leise); text-decoration: none; white-space: nowrap; font-size: clamp(.98rem, .9rem + .4vw, 1.08rem); }
-.zeitung .top .wechsel { color: var(--weiss); }
-.zeitung .legal { padding-top: clamp(30px, 6vw, 80px); }
-.zeitung .kicker { color: var(--druck); font-style: italic; font-size: 1.12em; }
-.zeitung .legal h1 { margin-top: .1em; font: 400 clamp(3.2rem, 15vw, 9rem)/1 Playfair; font-variation-settings: "opsz" 1200, "wdth" 87.5, "wght" 400; color: var(--weiss); }
-.zeitung .legal-text { max-width: 33em; margin-top: 2em; }
-.zeitung .legal-text h2 { margin: 1.8em 0 .4em; font: 600 1.2em/1.25 var(--lese); color: var(--weiss); }
-.zeitung .legal-text p + p, .zeitung .legal-text li + li { margin-top: .7em; }
-.zeitung .foot { margin-top: clamp(70px, 10vw, 140px); padding-block: 20px 50px; color: var(--leise); }
-.zeitung .foot::before { content: ""; display: block; height: 7px; margin-bottom: 20px; border-block: 3px solid var(--weiss); border-bottom-width: 1px; }
-.zeitung .foot nav { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: .6em; }
-.zeitung .foot a { display: inline-flex; align-items: center; min-height: 44px; }
+/* ---------- Impressum und Datenschutz in der ruhigen Ansicht (?minimal) ---------- */
+.lesen .sky, .lesen .flight, .lesen .top .gh, .lesen .top small, .lesen .top .minimal:not(.wechsel) { display: none; }
+.lesen .skip { position: absolute; left: -999px; }
+.lesen .wrap { max-width: 1240px; margin-inline: auto; padding-inline: var(--rand); }
+.lesen .legal { padding-top: clamp(30px, 6vw, 80px); }
+.lesen .kicker { color: var(--druck); font-style: italic; font-size: 1.12em; }
+.lesen .legal h1 { margin-top: .1em; font: 400 clamp(3.2rem, 15vw, 9rem)/1 Playfair; font-variation-settings: "opsz" 1200, "wdth" 87.5, "wght" 400; color: var(--weiss); }
+.lesen .legal-text { max-width: 33em; margin-top: 2em; }
+.lesen .legal-text h2 { margin: 1.8em 0 .4em; font: 600 1.2em/1.25 var(--lese); color: var(--weiss); }
+.lesen .legal-text p + p, .lesen .legal-text li + li { margin-top: .7em; }
+.lesen .foot { margin-top: clamp(70px, 10vw, 140px); padding-block: 20px 50px; color: var(--leise); }
+.lesen .foot::before { content: ""; display: block; height: 7px; margin-bottom: 20px; border-block: 3px solid var(--weiss); border-bottom-width: 1px; }
+.lesen .foot nav { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: .6em; }
+.lesen .foot a { display: inline-flex; align-items: center; min-height: 44px; }
 
 @media (min-width: 900px) {
   .schirm { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 0 28px; }
