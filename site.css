@@ -1705,7 +1705,7 @@ main.painted { position: relative; isolation: isolate; }
 .sleepy[aria-pressed="true"] .zz { display: none; }
 @keyframes snore { 0% { opacity: 0; transform: translate(0, 6px) scale(.7); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(18px, -34px) scale(1.2); } }
 .sleepy b { position: relative; font-weight: 650; }
-.sleepy q { quotes: none; position: relative; margin-top: 6px; font-size: .88rem; line-height: 1.4; color: var(--haze); min-height: 5.6em; opacity: 0; transform: translateY(-6px); transition: opacity .4s, transform .5s var(--glide); }
+.sleepy q { quotes: none; position: relative; width: 0; min-width: calc(100% - 22px); margin-top: 6px; font-size: .88rem; line-height: 1.4; color: var(--haze); min-height: 5.6em; opacity: 0; transform: translateY(-6px); transition: opacity .4s, transform .5s var(--glide); }
 .sleepy[aria-pressed="true"] q { opacity: 1; transform: none; }
 
 /* Die Crew */

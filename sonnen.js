@@ -6,13 +6,14 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   if (!hosts.length || !('IntersectionObserver' in window)) return;
 
-  // Grundton, die drei verwandten Fensterfarben und Zahl der Programmschritte, wie sie die App berechnet
+  // Grundton, die drei verwandten Fensterfarben, Zahl der Programmschritte, Nummer in der App und wie sich die Dinge
+  // in seinem Fenster bewegen, alles wie in der App
   const works = {
-    herz: ['#ffc85a', ['#ffc85a', '#c5ff52', '#ff497a', '#6dd1f2'], 5],
-    skonto: ['#ffd65a', ['#ffd65a', '#b7ff52', '#ff496a', '#6dc6f2'], 4],
-    krake: ['#6cc8ff', ['#6cc8ff', '#6b65ff', '#5dffa5', '#f27c81'], 4],
-    latenz: ['#7096ff', ['#7096ff', '#a569ff', '#62ffe0', '#f2a37f'], 6],
-    abo: ['#78df84', ['#78df84', '#73dfc8', '#cadf6e', '#ba7fd4'], 4]
+    herz: ['#ffc85a', ['#ffc85a', '#c5ff52', '#ff497a', '#6dd1f2'], 5, -1, 'kreist'],
+    skonto: ['#ffdc4a', ['#ffdc4a', '#a5ff41', '#ff3851', '#60b9f2'], 4, 0, 'regnet'],
+    krake: ['#86d8ff', ['#86d8ff', '#8081ff', '#7affae', '#f2919a'], 4, 3, 'steigt'],
+    latenz: ['#4585ff', ['#4585ff', '#7b3cff', '#32ffc6', '#f2805c'], 6, 5, 'schwebt'],
+    abo: ['#3ccb68', ['#3ccb68', '#35cbc7', '#90cb2e', '#b44dc1'], 4, 24, 'kreist']
   };
   const DISC = 0.43; // so groß ist die Scheibe im Verhältnis zum Bild
   const TAU = Math.PI * 2;
@@ -21,14 +22,17 @@
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   const css = (c, a = 1) => `rgba(${c.map((v) => Math.round(v)).join(',')},${a.toFixed(3)})`;
-  const WHITE = [255, 255, 255], DEEP = [7, 9, 20];
+  const WHITE = [255, 255, 255], DEEP = [7, 9, 20], MILK = [245, 242, 255], INK = [30, 25, 55];
+  const mod = (a, b) => ((a % b) + b) % b;
+  const ease = (v) => smooth(0, 1, v);
+  const loose = (i) => mod(Math.sin(i * 127.1 + 11.7) * 43758.547, 1);
 
   const vertex = 'attribute vec2 a;varying vec2 p;void main(){p=a;gl_Position=vec4(a,0.,1.);}';
   const fragment = `
 precision highp float;
 varying vec2 p;
 uniform sampler2D map;
-uniform float t,lv,seed,px,beat;
+uniform float t,lv,seed,px,beat,own;
 uniform vec3 tone;
 const float R=${DISC};
 float sq(float x){return x*x;}
@@ -90,6 +94,9 @@ void main(){
     hot=pow(hot,vec3(1.35))*(.74+.30*ridge)+vec3(1.,.93,.80)*(pow(ridge,9.)*.22+pow(fine,10.)*.11);
     hot+=vec3(1.,.95,.88)*(.12*exp(-dot(q,q)*2.4)+.16*pow(1.-z,6.));
     hot=mix(hot,hue(atan(q.y,q.x)/6.2832+.1),smoothstep(.90,1.,length(q))*.45);
+    // In jeder Sonne brennen alle Farben, ihre eigene am stärksten
+    hot=min(hot,vec3(1.));
+    hot=mix(hot,mix(2.*hot*tone,1.-2.*(1.-hot)*(1.-tone),step(.5,hot)),own);
     // Schlafend: erkaltete Kruste, darunter glimmt es im Takt des Atems
     float ash=dot(a,vec3(.3,.5,.2));
     vec3 cold=vec3(.50,.51,.56)*(.30+.55*ash)*(.35+.75*z);
@@ -128,7 +135,7 @@ void main(){
     const corner = gl.getAttribLocation(program, 'a');
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-    uniforms = Object.fromEntries(['t', 'lv', 'seed', 'px', 'beat', 'tone'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    uniforms = Object.fromEntries(['t', 'lv', 'seed', 'px', 'beat', 'tone', 'own'].map((name) => [name, gl.getUniformLocation(program, name)]));
     return true;
   }
   const picture = (src) => new Promise((resolve, reject) => {
@@ -154,11 +161,11 @@ void main(){
 
   const suns = hosts.map((host, i) => {
     const id = works[host.dataset.sun] ? host.dataset.sun : 'herz';
-    const [tone, , steps] = works[id];
+    const [tone, , steps, num, drift] = works[id];
     const canvas = document.createElement('canvas');
     canvas.className = 'sun-canvas';
     canvas.setAttribute('aria-hidden', 'true');
-    return { host, id, tone: rgb(tone), steps, canvas, pen: canvas.getContext('2d'), seed: 3 + i * 2.7, level: 0, want: host.dataset.level === undefined ? 1 : Number(host.dataset.level), turn: 0.4 + i, beat: 0, side: 0, near: false, seen: 0, clock: 20 + i * 7 };
+    return { host, id, num, drift, tone: rgb(tone), steps, canvas, pen: canvas.getContext('2d'), seed: 3 + i * 2.7, level: 0, want: host.dataset.level === undefined ? 1 : Number(host.dataset.level), turn: 0.4 + i, beat: 0, side: 0, near: false, seen: 0, clock: 20 + i * 7 };
   });
   // Schnittstelle für die übrige Seite: Sonne wecken, einschlafen lassen, anstupsen
   const find = (el) => suns.find((s) => s.host === el);
@@ -190,6 +197,97 @@ void main(){
     g.closePath();
   }
 
+  // Die Dinge im Fenster hinter ihm: weit hinten klein und dunkel, vorn größer
+  function things(s, stamp, t, life) {
+    for (let k = 0; k < 9; k++) {
+      const depth = (k + 0.5) / 9, go = s.turn * (0.1 + 0.1 * depth) + t * 0.012, own = loose(k * 7 + s.num * 3 + 5), other = loose(k * 13 + s.num + 2);
+      let x, y, fade = 1, lean = 0.28 * Math.sin(t * 0.4 + k * 2);
+      if (s.drift === 'regnet' || s.drift === 'steigt') {
+        const falls = s.drift === 'regnet', p = mod(go * (falls ? 0.55 : 0.45) + own, 1);
+        fade = ease(Math.min(p, 1 - p) * 7);
+        x = -38 + 76 * mod(k * 0.618 + other * 0.1, 1) + (falls ? 3 * Math.sin(t * 0.5 + k) : 5 * Math.sin(p * 9 + k * 2));
+        y = falls ? -48 + 96 * p : 48 - 96 * p;
+        lean = 0.42 * Math.sin(go * 3 + k * 2);
+      } else {
+        const rings = s.drift === 'kreist', a = k * TAU / 9 + (rings ? go * 1.4 : 0.3 * Math.sin(go * 2 + k));
+        const far = rings ? 35.5 + 4.5 * Math.sin(k * 2.4) : 36 + 4 * Math.sin(go * 3 + k * 1.7);
+        x = Math.cos(a) * far;
+        y = Math.sin(a) * far;
+      }
+      stamp(k, x, y, (0.52 + 0.46 * depth) * (0.4 + 0.6 * fade), lean, fade * (0.55 + 0.45 * life));
+    }
+  }
+
+  // Zwei Hände an kurzen Armen, gerechnet im Maß der App. Schlafend liegen sie auf dem Bauch, wach winkt er,
+  // wirft eins seiner Dinge hin und her, freut sich oder zeigt etwas vor. Beim Antippen reißt er die Arme hoch.
+  function hands(s, g, t, awake, tone, stamp) {
+    const on = ease(awake), clock = t + mod(s.num, 7) * 1.9, lap = Math.floor(clock / 5.6), since = clock - lap * 5.6;
+    const now = mod(lap + mod(s.num, 4), 4), before = mod(now + 3, 4), into = ease(since / 0.55), joy = Math.min(1, s.beat * 3);
+    const habit = (which, side) => {
+      if (which === 0) return side > 0 ? [93 + 4.5 * Math.sin(t * 7), 24 - 1.5 * Math.cos(t * 7)] : [17, 82 + Math.sin(t * 2)];
+      if (which === 1) return [50 + side * 30, 89 - 3 * Math.abs(Math.sin(t * 3.2 + (side > 0 ? 0 : Math.PI / 2)))];
+      if (which === 2) return [50 + side * (44 + 2 * Math.sin(t * 5)), 27 + 4 * Math.sin(t * 5 + (side > 0 ? 0 : 1.2))];
+      return side < 0 ? [12, 66 + 1.6 * Math.sin(t * 2.4)] : [35 + 1.5 * Math.sin(t * 4.8), 88];
+    };
+    const place = (side) => mix([50 + side * 9.5, 84.5 + 0.9 * Math.sin(t * 1.1)], mix(mix(habit(before, side), habit(now, side), into), habit(2, side), joy), on);
+    const edge = css(mix(tone, INK, 0.42)), arm = css(mix(tone, INK, 0.16)), skin = css(mix(tone, MILK, 0.5));
+    const dot = (x, y, rx, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, rx, 0, TAU); g.fill(); };
+    g.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      const [x, y] = place(side), rx = 50 + side * 28, ry = 72;
+      for (const [color, wide] of [[edge, 6.4], [arm, 4]]) {
+        g.strokeStyle = color;
+        g.lineWidth = wide;
+        g.beginPath();
+        g.moveTo(rx, ry);
+        g.quadraticCurveTo((rx + x) / 2 + side * (5 + 5 * on), (ry + y) / 2 + 3, x, y);
+        g.stroke();
+      }
+      // Ein Fäustling, der Daumen zeigt zur Mitte
+      g.save();
+      g.translate(x, y);
+      g.rotate(side * (y < 50 ? 0.31 : -0.24));
+      dot(0, 0, 6.9, edge);
+      dot(-side * 6.6, -1.5, 3.3, edge);
+      dot(-side * 6.6, -1.5, 2.2, skin);
+      dot(0, 0, 5.8, skin);
+      g.restore();
+    }
+    const show = (which, much) => {
+      if (much < 0.02) return;
+      if (which === 1) {
+        const p = mod(t * 3.2 / Math.PI, 2), q = p < 1 ? p : 2 - p;
+        stamp(8, 77 - 54 * q, 85 - 20 * q * (1 - q), 1.12 * much, t * 2.8, 1);
+      } else if (which === 3) {
+        const [x, y] = place(-1);
+        stamp(8, x - 1, y - 11, 1.12 * much, 0.1 * Math.sin(t * 2.4), 1);
+      }
+    };
+    show(now, on * into * (1 - joy));
+    show(before, on * (1 - into) * (1 - joy));
+  }
+
+  // Drei kleine Z steigen auf, solange er schläft
+  function dreams(g, t, sleep) {
+    if (sleep < 0.02) return;
+    g.lineCap = g.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const p = mod(t * 0.16 + i / 3, 1), z = 1.7 + 2.6 * p;
+      g.save();
+      g.translate(20 + 13 * p + 2.2 * Math.sin(p * 7 + i), -12 - 27 * p);
+      g.rotate(0.17 * Math.sin(t * 0.8 + i * 2));
+      g.strokeStyle = css(MILK, 0.92 * sleep * ease(Math.min(p * 4, (1 - p) * 2.4)));
+      g.lineWidth = 1.5 + 0.4 * p;
+      g.beginPath();
+      g.moveTo(-z, -z);
+      g.lineTo(z, -z);
+      g.lineTo(-z, z);
+      g.lineTo(z, z);
+      g.stroke();
+      g.restore();
+    }
+  }
+
   function draw(s) {
     const size = s.canvas.width, t = s.clock, lv = s.level;
     // Plasma und Korona
@@ -201,6 +299,7 @@ void main(){
     gl.uniform1f(uniforms.px, 2 / size);
     gl.uniform1f(uniforms.beat, s.beat * Math.sin(s.beat * 9));
     gl.uniform3f(uniforms.tone, ...s.tone.map((v) => v / 255));
+    gl.uniform1f(uniforms.own, s.num < 0 ? 0 : 0.34);
     gl.disable(gl.BLEND);
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, 0, size, size);
@@ -221,11 +320,26 @@ void main(){
       g.drawImage(s.parts, n * tile, 0, tile, tile, -wide / 2, -wide / 2, wide, wide);
       if (life < 1) { g.globalAlpha = 1 - life; g.drawImage(s.grey, n * tile, 0, tile, tile, -wide / 2, -wide / 2, wide, wide); g.globalAlpha = 1; }
     };
+    // Ein einzelnes Ding aus dem Bildstreifen; das neunte ist das helle, mit dem er spielt
+    const cell = tile / 3;
+    const stamp = (n, x, y, scale, angle, alpha) => {
+      const box = 17.95 * scale, at = [5 * tile + (n % 3) * cell, Math.floor(n / 3) * cell, cell, cell, -box / 2, -box / 2, box, box];
+      g.save();
+      g.translate(x, y);
+      g.rotate(angle);
+      if (life > 0) { g.globalAlpha = alpha * life; g.drawImage(s.parts, ...at); }
+      if (life < 1) { g.globalAlpha = alpha * (1 - life); g.drawImage(s.grey, ...at); }
+      g.restore();
+    };
     g.setTransform(k, 0, 0, k, size / 2, size / 2);
     g.save();
     g.rotate(Math.sin(t * 0.33) * 0.10);
     g.scale(1 + 0.012 * Math.sin(t * 0.9), 1 + 0.012 * Math.cos(t * 0.8));
     part(0);
+    g.beginPath();
+    g.arc(0, 0, 48.6, 0, TAU);
+    g.clip();
+    things(s, stamp, t, life);
     g.restore();
 
     // Das Programm läuft im Kreis, Schritt für Schritt
@@ -281,8 +395,20 @@ void main(){
     g.rotate(0.05 * Math.sin(t * 0.7) * awake);
     g.translate(0, -8);
     part(3);
-    if (awake < 0.6 || t % 5.3 < 0.15 || (t + 1.9) % 11 < 0.12) part(4);
+    // Er schaut sich um, blinzelt beim Wechsel, und ab und zu strahlt er einfach
+    const mood = t + mod(s.num, 11) * 1.3, look = Math.floor(mood / 1.9);
+    const aim = (i) => (loose(i + s.num * 5) < 0.35 ? 0 : loose(i * 3 + s.num) < 0.5 ? 6 : 7);
+    if (awake < 0.6) part(4);
+    else if (mood % 9.4 > 7.9 || s.beat > 0.25) part(8);
+    else if (mood % 4.3 < 0.14 || (aim(look) !== aim(look - 1) && mood - look * 1.9 < 0.13)) part(4);
+    else if (aim(look)) part(aim(look));
+    g.translate(0, 26);
+    g.scale(0.78, 0.78);
+    g.translate(-50, -76);
+    hands(s, g, t, awake, tone, stamp);
     g.restore();
+    // Die Sonnen zum Antippen haben ihr „Z“ schon neben sich stehen.
+    if (!s.host.closest('.sleepy')) dreams(g, t, 1 - smooth(0, 0.5, lv));
   }
 
   function frame(now) {

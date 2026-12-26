@@ -1008,54 +1008,105 @@ const appVersion = (repo) => githubRelease(`${repo}/releases/latest`)
   // Echte App-Bilder bekommen eine eigene Bewegungsebene: Planeten kreisen, Züge pendeln, die Tafel klappt.
   // Ohne JavaScript oder bei „Bewegung reduzieren“ bleibt das unveränderte Original stehen.
   const SVG = 'http://www.w3.org/2000/svg';
-  const ellipsePath = (cx, cy, rx, ry, deg) => {
-    const t = (deg * Math.PI) / 180;
-    const x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
-    const ox = 2 * cx - x, oy = 2 * cy - y;
-    return `M${x.toFixed(1)} ${y.toFixed(1)}A${rx} ${ry} 0 1 1 ${ox.toFixed(1)} ${oy.toFixed(1)}A${rx} ${ry} 0 1 1 ${x.toFixed(1)} ${y.toFixed(1)}`;
-  };
-  // Umfang einer Ellipse nach Ramanujan, für die Spur hinter dem Planeten
-  const ellipseLength = (rx, ry) => Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry)));
   const glint = (x, y, size, dur, delay) => `
     <g transform="translate(${x} ${y})"><path d="M0 -${size}Q.9 -.9 ${size} 0Q.9 .9 0 ${size}Q-.9 .9 -${size} 0Q-.9 -.9 0 -${size}Z" fill="#fff8e6" opacity="0">
       <animate attributeName="opacity" values="0;0;.95;0;0" keyTimes="0;.42;.5;.6;1" dur="${dur}s" begin="-${delay}s" repeatCount="indefinite"/>
       <animateTransform attributeName="transform" type="rotate" values="0;45" dur="${dur}s" begin="-${delay}s" repeatCount="indefinite"/></path></g>`;
 
   const scenes = {
-    // Sternenkarte aus Allgorithmus: zwei Planeten ziehen ihre Bahn, Funkeln, Kurs zum Ziel
+    // Sternenkarte aus Allgorithmus: Planeten, Monde und Rakete ziehen auf denselben Ellipsen wie in der App.
+    // Je Bahn: x, y und Tiefe als [Mitte, Cosinus, Sinus] der exzentrischen Anomalie, dazu Exzentrizität e und Startwinkel m.
     sternenkarte: (root) => {
-      const orbit = (id, cx, cy, rx, ry, deg, dur, sprite, size, trail) => {
-        const len = ellipseLength(rx, ry);
-        const d = ellipsePath(cx, cy, rx, ry, deg);
-        const dash = (part, opacity, width) => `<path d="${d}" fill="none" stroke="${trail}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}" stroke-dasharray="${part} ${(len - part).toFixed(1)}" stroke-dashoffset="${part}">
-          <animate attributeName="stroke-dashoffset" from="${part}" to="${(part - len).toFixed(1)}" dur="${dur}s" repeatCount="indefinite"/></path>`;
-        return `<path id="${id}" d="${d}" fill="none"/>
-          ${dash(150, 0.16, 3)}${dash(70, 0.28, 2.4)}
-          <image href="${root}assets/live/${sprite}" width="${size}" height="${size}" x="${-size / 2}" y="${-size / 2}">
-            <animateMotion dur="${dur}s" repeatCount="indefinite"><mpath href="#${id}"/></animateMotion></image>`;
+      const TOP = 408.5;          // Lage der Karte im Bildschirm
+      const SUN = [362.1, 749.2];
+      const GOAL = [345.7, 832.8];
+      const STEPS = 96;
+      const file = (name) => `${root}assets/live/${name}.webp`;
+      const num = (v) => +v.toFixed(1);
+      const list = (rows) => rows.join(';');
+      const track = (o, n) => Array.from({ length: n + 1 }, (_, i) => {
+        const mean = o.m + 2 * Math.PI * i / n;
+        let E = mean;
+        for (let k = 0; k < 6; k += 1) E = mean + o.e * Math.sin(E);
+        return [o.x, o.y, o.z].map(([c, a, b]) => c + a * Math.cos(E) + b * Math.sin(E));
+      });
+      const smooth = (angles) => angles.reduce((out, a) => { const last = out[out.length - 1] ?? a; out.push(a + 360 * Math.round((last - a) / 360)); return out; }, []);
+      const turn = (type, values, dur) => `<animateTransform attributeName="transform" type="${type}" values="${list(values)}" dur="${dur}s" repeatCount="indefinite"/>`;
+      const moon = (o, fill) => {
+        const way = track(o, 32);
+        const dot = `<circle r="${o.r}" fill="url(#${fill})"/>`;
+        const move = turn('translate', way.map(([x, y]) => `${num(x)} ${num(y)}`), o.dur);
+        const shown = (front) => `<animate attributeName="opacity" calcMode="discrete" dur="${o.dur}s" repeatCount="indefinite" values="${list(way.slice(0, -1).map((q) => (q[2] >= 0) === front ? 1 : 0))}"/>`;
+        return [false, true].map((front) => `<g>${move}<g>${shown(front)}${dot}</g></g>`);
       };
+      const planet = ({ dur, tone, size, shade, orbit, moons, fill, rings, trail }) => {
+        const way = track(orbit, STEPS).map(([x, y, z]) => [x, y + TOP, z]);
+        // Die Oberfläche bleibt stehen, nur der Schatten wandert mit der Sonne.
+        const light = smooth(way.map(([x, y]) => Math.atan2(SUN[1] - y, SUN[0] - x) * 180 / Math.PI + 90));
+        const parts = moons.map((m) => moon(m, fill));
+        const disc = (name, d) => `<image href="${file(name)}" x="${-d / 2}" y="${-d / 2}" width="${d}" height="${d}"/>`;
+        const half = (name) => rings ? `<image href="${file(name)}" x="-62" y="-33" width="124" height="66"/>` : '';
+        // Ein Schimmer läuft dem Planeten auf seiner Bahn hinterher.
+        const steps = way.map(([x, y], i) => i ? Math.hypot(x - way[i - 1][0], y - way[i - 1][1]) : 0);
+        const run = steps.reduce((out, l) => { out.push((out[out.length - 1] || 0) + l); return out; }, []);
+        const whole = run[run.length - 1];
+        const tail = trail ? [[150, 0.16, 5], [70, 0.34, 3.4]].map(([part, opacity, width]) => `<path d="M${way.map(([x, y]) => `${num(x)} ${num(y)}`).join('L')}" fill="none" stroke="${trail}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}" stroke-dasharray="${part} ${num(whole - part)}">
+          <animate attributeName="stroke-dashoffset" values="${list(run.map((l) => num(part - l)))}" dur="${dur}s" repeatCount="indefinite"/></path>`).join('') : '';
+        return { way, svg: `${tail}<g>${turn('translate', way.map(([x, y]) => `${num(x)} ${num(y)}`), dur)}<g>${turn('scale', way.map((q) => (1 + 0.14 * q[2]).toFixed(3)), dur)}
+          ${parts.map((m) => m[0]).join('')}${half('ring-hinten')}
+          ${disc(`planet-${tone}`, size)}<g>${turn('rotate', light.map(num), dur)}${disc(`schatten-${tone}`, shade)}</g>
+          ${half('ring-vorn')}${parts.map((m) => m[1]).join('')}</g></g>` };
+      };
+      const green = planet({ dur: 27, tone: 'gruen', size: 72, shade: 40, fill: 'sk-m1', trail: '#8df5e6',
+        orbit: { e: 0.021, m: 0.091, x: [363.01, -42.36, -89.85], y: [339.63, 49.99, -23.56], z: [0, 0.203, -0.096] },
+        moons: [{ r: 3.6, dur: 17, e: 0.2, m: 5.5, x: [6.17, -30.86, 8.66], y: [0.955, -4.77, -16.33], z: [1.77, -8.84, -30.24] }] });
+      const blue = planet({ dur: 94, tone: 'blau', size: 112, shade: 62, fill: 'sk-m2', trail: '#a9c4ff', rings: true,
+        orbit: { e: 0.045, m: 2.64, x: [372.29, -228.75, 13.65], y: [341.03, -7.44, -124.45], z: [0, -0.031, -0.521] },
+        moons: [
+          { r: 5.6, dur: 17, e: 0.06, m: 0.601, x: [-2.03, 33.81, 37.64], y: [1.22, -20.36, 18.22], z: [2.26, -37.71, 33.75] },
+          { r: 5.6, dur: 27, e: 0.04, m: 6.11, x: [-1.33, 33.28, -59.36], y: [-1.28, 32.08, 17.96], z: [-2.38, 59.41, 33.26] }] });
+      const grey = planet({ dur: 172, tone: 'grau', size: 104, shade: 58, fill: 'sk-m3',
+        orbit: { e: 0.087, m: 2.36, x: [390, -321.74, -116.15], y: [335, 65.73, -180.7], z: [0, 0.262, -0.719] },
+        moons: [
+          { r: 5.3, dur: 17, e: 0.1, m: 0.905, x: [-0.18, 1.8, 47.7], y: [2.59, -25.89, 0.969], z: [4.79, -47.94, 1.79] },
+          { r: 5.3, dur: 27, e: 0.08, m: 0.13, x: [-4.82, 60.21, -23.06], y: [-1, 12.49, 32.41], z: [-1.85, 23.13, 60.02] },
+          { r: 5.3, dur: 37, e: 0.06, m: 0.91, x: [3.12, -51.95, -62.07], y: [-2.01, 33.58, -28], z: [-3.73, 62.18, -51.86] },
+          { r: 5.3, dur: 47, e: 0.04, m: 2.25, x: [2.02, -50.62, 83.32], y: [1.8, -45.03, -27.31], z: [3.34, -83.39, -50.58] }] });
+      // Die Rakete wartet am zuletzt geweckten Planeten und zeigt ihren Kurs zum Ziel, der Bogen wandert mit.
+      const course = blue.way.map(([x, y]) => {
+        const from = [x + 28, y - 28];
+        const d = [GOAL[0] - from[0], GOAL[1] - from[1]];
+        const bend = [from[0] + d[0] * 0.5 - d[1] * 0.22, from[1] + d[1] * 0.5 + d[0] * 0.22];
+        const last = [GOAL[0] - bend[0], GOAL[1] - bend[1]];
+        const cut = 40 / Math.max(1, Math.hypot(...last));
+        const end = [GOAL[0] - last[0] * cut, GOAL[1] - last[1] * cut];
+        return { from, d: `M${from.map(num).join(' ')}Q${[...bend, ...end].map(num).join(' ')}`, near: Math.hypot(...d) < 90, angle: Math.atan2(bend[1] - from[1], bend[0] - from[0]) * 180 / Math.PI + 90 };
+      });
+      const aim = smooth(course.map((q) => q.near ? 45 : q.angle));
+      const crop = (x, y, w, h, clip) => `<g clip-path="url(#${clip})"><svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><image href="${root}assets/live/sternenkarte-live.webp" width="780" height="1688" preserveAspectRatio="none"/></svg></g>`;
+      const pearl = (id, c1, c2) => `<radialGradient id="${id}" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>`;
       return `
         <defs>
-          <clipPath id="sk-gaps"><circle cx="566" cy="627" r="72"/><circle cx="657" cy="664" r="46"/></clipPath>
-          <radialGradient id="sk-halo"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
+          ${pearl('sk-m1', '#a1ede1', '#5f9a99')}${pearl('sk-m2', '#95b9ff', '#5672b8')}${pearl('sk-m3', '#9a9bb2', '#56576e')}
+          <clipPath id="sk-goal"><circle cx="${GOAL[0]}" cy="${GOAL[1]}" r="19.4"/></clipPath>
+          <clipPath id="sk-sign"><rect x="249.6" y="877.6" width="192" height="44.4" rx="22.2"/></clipPath>
         </defs>
-        <g clip-path="url(#sk-gaps)" fill="none" stroke="rgb(200,215,212)" stroke-opacity=".15" stroke-width="2">
-          <ellipse cx="397.5" cy="714.5" rx="238.5" ry="124.5"/><ellipse cx="389.5" cy="739" rx="341.5" ry="122"/>
-        </g>
-        <circle cx="371" cy="712" r="70" fill="url(#sk-halo)">
-          <animate attributeName="opacity" values=".35;.9;.35" dur="5s" repeatCount="indefinite"/>
-          <animate attributeName="r" values="62;76;62" dur="5s" repeatCount="indefinite"/></circle>
-        <circle cx="405" cy="793" r="30" fill="none" stroke="#ffd65a" stroke-width="2">
-          <animate attributeName="r" values="30;52" dur="2.8s" repeatCount="indefinite"/>
+        ${green.svg}
+        ${crop(322, 809, 48, 48, 'sk-goal')}
+        <circle cx="${GOAL[0]}" cy="${GOAL[1]}" r="42" fill="none" stroke="#ffd65a" stroke-width="2">
+          <animate attributeName="r" values="42;64" dur="2.8s" repeatCount="indefinite"/>
           <animate attributeName="opacity" values=".7;0" dur="2.8s" repeatCount="indefinite"/></circle>
-        <path id="sk-course" d="M50 430C88 540 150 630 226 662S350 765 398 789" fill="none"/>
-        <circle r="5" fill="#ffe9a8"><animateMotion dur="3.6s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".5 0 .5 1"><mpath href="#sk-course"/></animateMotion>
-          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.8;1" dur="3.6s" repeatCount="indefinite"/></circle>
-        <g transform="translate(43.4 409) rotate(160.7)"><svg x="-11" y="-3" width="22" height="51" viewBox="0 0 96 224"><image href="/assets/welt/flamme.webp" width="2880" height="224">
-          <animate attributeName="x" calcMode="discrete" dur="1.2s" repeatCount="indefinite" values="${Array.from({ length: 30 }, (_, i) => -96 * i).join(';')}"/></image></svg></g>
-        ${orbit('sk-mid', 397.5, 714.5, 238.5, 124.5, -44.9, 46, 'planet-teal.png', 120, '#7fe3d8')}
-        ${orbit('sk-out', 389.5, 739, 341.5, 122, -38, 78, 'planet-violet.png', 76, '#c9a6ff')}
-        <image href="${root}assets/live/ziel-schild.png" x="310" y="839" width="192" height="44"/>
+        ${blue.svg}
+        ${grey.svg}
+        <g><animate attributeName="opacity" values="${list(course.map((q) => q.near ? 0 : 1))}" dur="94s" repeatCount="indefinite"/>
+          <path fill="none" stroke="#ffd27a" stroke-opacity=".6" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="4 14">
+            <animate attributeName="d" values="${list(course.map((q) => q.d))}" dur="94s" repeatCount="indefinite"/>
+            <animate attributeName="stroke-dashoffset" values="0;-18" dur=".65s" repeatCount="indefinite"/></path></g>
+        <g>${turn('translate', course.map((q) => q.from.map(num).join(' ')), 94)}<g>${turn('rotate', aim.map(num), 94)}
+          <svg x="-7" y="8.5" width="14" height="33" viewBox="0 0 96 224"><image href="/assets/welt/flamme.webp" width="2880" height="224">
+            <animate attributeName="x" calcMode="discrete" dur="1.2s" repeatCount="indefinite" values="${Array.from({ length: 30 }, (_, i) => -96 * i).join(';')}"/></image></svg>
+          <image href="${file('rakete')}" x="-14" y="-39" width="28" height="78"/></g></g>
+        ${crop(249, 877, 193, 46, 'sk-sign')}
         ${[[400, 132, 7, 6.5, 0], [455, 399, 9, 8, 2.4], [674, 447, 8, 7.2, 4.1], [179, 485, 8, 9.4, 1.2], [560, 997, 7, 6.8, 3.3], [717, 738, 7, 8.6, 5.5], [500, 358, 6, 7.7, 6.1], [100, 1077, 6, 9, 2.9]]
           .map(([x, y, s, d, o]) => glint(x, y, s, d, o)).join('')}`;
     },
